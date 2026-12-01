@@ -8,3 +8,10 @@ Si entra con lo stesso account di Garage. Chi si registra resta "in attesa" finc
 non lo accetta dalla sezione **Permessi** e sceglie le app (Garage con ruolo/punto vendita, Prenotazioni, Giornate, Budget).
 Budget e Giornate controllano il permesso anche sul database; Prenotazioni usa ancora il suo codice comune.
 Tabelle e funzioni: `permessi.sql`.
+
+## Punti vendita e dati
+Ogni persona ha un punto vendita (BO, EP, PE, RU, SB) oppure "tutti". Con un punto vendita è gestore:
+in ogni app vede e modifica solo i dati di quel punto vendita (regola sul database: `pv_ok(sede)`).
+Le modifiche non si sovrascrivono: si salvano solo i campi cambiati, i check aggiungono problemi senza
+cancellare quelli degli altri, km e date possono solo andare avanti, il magazzino si scarica per differenza.
+Vedi `punti_vendita.sql`.

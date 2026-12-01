@@ -99,29 +99,31 @@ const APPS = [
   { id: "budget", nome: "Budget", desc: "Entrate, spese e risparmi", url: "/budget/", icon: null }
 ];
 const SEDI = ["BO", "EP", "PE", "RU", "SB"];
-const GARAGE_OPZ = [["nessuno", "Nessun accesso"], ["admin", "Amministratore"], ...SEDI.map(s => ["gestore:" + s, "Gestore " + s])];
 const CACHE_IO = "hub-io-v1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dataIt = d => d ? new Date(d).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "mai";
 try { sessionStorage.setItem("hub", "1"); } catch (e) {} // le app aperte da qui mostrano "‹ App"
 
-let sb = null, session = null, io = null, persone = [], modo = "in", msgGate = "";
+let sb = null, session = null, io = null, persone = [], inviti = [], modo = "in", msgGate = "";
+// link d'invito: #invito=CODICE
+const invitoLink = (location.hash.match(/invito=([\w-]+)/) || [])[1] || "";
+if (invitoLink) modo = "up";
 try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) {}
 
 function ico(a, cls) { return a.icon ? `<span class="${cls}"><img src="${a.icon}" alt=""></span>` : `<span class="${cls} budget">€</span>`; }
 function appsVisibili() {
   if (!io || !io.approvato) return [];
-  return APPS.filter(a => a.id === "garage" ? !!io.garage : (io.apps || []).includes(a.id));
+  return APPS.filter(a => (io.apps || []).includes(a.id));
 }
 function testata() {
   const d = new Date(), h = d.getHours();
-  return `<p class="date">${esc(d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }))}</p><h1>${h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera"}</h1>`;
+  return `<p class="date">${esc(d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }))}</p><h1>${h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera"}</h1>${io && io.sede ? `<p class="date" style="margin:-20px 2px 22px">Punto vendita ${esc(io.sede)}</p>` : ""}`;
 }
 
 // ---------- schermate ----------
 function vGate() {
-  const t = { in: ["Accedi", "Entra con il tuo account."], up: ["Registrati", "Crea il tuo account. Potrai entrare dopo che sarai stato accettato."], pw: ["Password dimenticata", "Ti mandiamo un'email per sceglierne una nuova."] }[modo];
+  const t = { in: ["Accedi", "Entra con il tuo account."], up: ["Registrati", invitoLink ? "Sei stato invitato: crea il tuo account per entrare." : "Crea il tuo account. Potrai entrare dopo che sarai stato accettato."], pw: ["Password dimenticata", "Ti mandiamo un'email per sceglierne una nuova."] }[modo];
   $("#app").innerHTML = `<div class="gate">
     <div class="logo"><img src="/icon-192.png" alt=""></div>
     <h1>${t[0]}</h1><p>${t[1]}</p>
@@ -144,7 +146,7 @@ function vGate() {
       if (modo === "in") {
         const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error;
       } else if (modo === "up") {
-        const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + "/" } }); if (error) throw error;
+        const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + "/", data: invitoLink ? { invito: invitoLink } : {} } }); if (error) throw error;
         if (!data.session) { modo = "in"; msgGate = "✓ Ti abbiamo mandato un'email: apri il link per confermare, poi accedi."; vGate(); return; }
       } else {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/garage/" }); if (error) throw error;
@@ -184,16 +186,17 @@ function vHome() {
       <h2>Permessi ${attesa.length ? `<span class="count">${attesa.length}</span>` : ""}</h2>
       <div class="list">${persone.length ? persone.map(rigaPersona).join("") : `<div class="row"><span class="t s">Caricamento…</span></div>`}</div>
       <p class="foot">Chi si registra su questa pagina compare qui come <b>in attesa</b>: toccalo per accettarlo e scegliere le app.</p>
-      <div class="list" style="margin-top:14px"><button class="row" data-act="invita"><span class="t" style="color:var(--blue)">Invita una persona</span></button></div>` : "")
+      <div class="list" style="margin-top:14px"><button class="row" data-act="invita" data-cod=""><span class="t" style="color:var(--blue)">Invita una persona</span><span class="v">da accettare</span></button></div>
+      <h2>Inviti per punto vendita</h2>
+      <div class="list">${inviti.length ? inviti.map(i => `<button class="row" data-act="invita" data-cod="${esc(i.codice)}" data-sede="${esc(i.sede)}"><span class="t">Gestore ${esc(i.sede)}<span class="s">Entra subito con Garage di ${esc(i.sede)}</span></span><span class="v" style="color:var(--blue)">Condividi</span></button>`).join("") : `<div class="row"><span class="t s">Caricamento…</span></div>`}</div>
+      <p class="foot">Chi si registra con questi link non deve essere accettato: entra già come gestore di quel punto vendita. Le altre app gliele aggiungi da Permessi.</p>` : "")
     + `<h2>Account</h2><div class="list">
         <div class="row"><span class="t">${esc(io.email || "")}<span class="s">${io.admin ? "Amministratore" : "Utente"}</span></span></div>
         <button class="row" data-act="esci"><span class="t" style="color:var(--red)">Esci</span></button></div>`;
 }
 function riassunto(p) {
-  const n = [];
-  if (p.garage) n.push(p.garage === "admin" ? "Garage" : "Garage " + (p.sede || ""));
-  for (const a of APPS) if (a.id !== "garage" && (p.admin || (p.apps || []).includes(a.id))) n.push(a.nome);
-  return n.length ? n.join(" · ") : "Nessuna app";
+  const n = APPS.filter(a => (p.apps || []).includes(a.id) || (p.admin && a.id !== "garage")).map(a => a.nome);
+  return (p.sede ? p.sede + " · " : "") + (n.length ? n.join(" · ") : "Nessuna app");
 }
 function rigaPersona(p) {
   const badge = !p.approvato ? `<span class="pill wait">In attesa</span>` : p.admin ? `<span class="pill adm">Admin</span>` : "";
@@ -205,24 +208,29 @@ function apriPersona(id) {
   const p = persone.find(x => x.id === id); if (!p) return;
   const io_ = p.id === session.user.id;
   const approva = !p.approvato; // se è in attesa, il foglio parte già con "accetta"
-  const garageVal = p.garage === "admin" ? "admin" : p.garage === "gestore" ? "gestore:" + p.sede : "nessuno";
   $("#sheet").innerHTML = `
     <div class="sh-head"><button class="link" data-act="chiudi">Annulla</button><b>Permessi</b><button class="link" data-act="salva" style="font-weight:600">${approva ? "Accetta" : "Salva"}</button></div>
     <div class="list"><div class="row"><span class="t">${esc(p.email)}<span class="s">Registrato il ${dataIt(p.creato)} · ultimo accesso ${dataIt(p.ultimo_accesso)}</span></span></div></div>
     <h2>Accesso</h2>
     <div class="list"><label class="row"><span class="t">Può entrare</span><span class="sw"><input type="checkbox" id="pp_ok" ${p.approvato || approva ? "checked" : ""} ${io_ ? "disabled" : ""}><span></span></span></label></div>
     <div id="pp_apps">
+    <h2>Punto vendita</h2>
+    <div class="list"><label class="row"><span class="t">Vede</span><select id="pp_sede" ${p.admin ? "disabled" : ""}><option value="">Tutti i punti vendita</option>${SEDI.map(x => `<option value="${x}" ${p.sede === x ? "selected" : ""}>Solo ${x}</option>`).join("")}</select></label></div>
+    <p class="foot" id="pp_sede_txt"></p>
     <h2>App</h2>
     <div class="list">
-      <label class="row">${ico(APPS[0], "mini")}<span class="t">Garage</span><select id="pp_garage">${GARAGE_OPZ.map(([v, l]) => `<option value="${v}" ${v === garageVal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${APPS.slice(1).map(a => `<label class="row">${ico(a, "mini")}<span class="t">${esc(a.nome)}</span><span class="sw"><input type="checkbox" data-app="${a.id}" ${p.admin || (p.apps || []).includes(a.id) ? "checked" : ""} ${p.admin ? "disabled" : ""}><span></span></span></label>`).join("")}
+      ${APPS.map(a => `<label class="row">${ico(a, "mini")}<span class="t">${esc(a.nome)}</span><span class="sw"><input type="checkbox" data-app="${a.id}" ${(p.apps || []).includes(a.id) || (p.admin && a.id !== "garage") ? "checked" : ""} ${p.admin && a.id !== "garage" ? "disabled" : ""}><span></span></span></label>`).join("")}
     </div>
-    <p class="foot">${p.admin ? "È un amministratore: vede tutte le app e questa sezione Permessi." : "Vedrà solo le app attive."} In Garage il gestore vede solo le moto del suo punto vendita e fa i check. Prenotazioni si apre ancora con il codice d'accesso comune: qui decidi se l'icona compare.</p>
+    <p class="foot">${p.admin ? "È un amministratore: vede tutto e questa sezione Permessi." : "Vedrà solo le app attive."} Prenotazioni si apre ancora con il codice d'accesso comune: qui decidi se l'icona compare.</p>
     </div>
     <div class="err" id="pp_err"></div>
     ${!io_ && p.approvato ? `<div class="list" style="margin-top:10px"><button class="row" data-act="revoca"><span class="t" style="color:var(--red)">Togli l'accesso a tutte le app</span></button></div>` : ""}`;
-  const sync = () => { $("#pp_apps").style.opacity = $("#pp_ok").checked ? 1 : .4; };
-  $("#pp_ok").onchange = sync; sync();
+  const sync = () => {
+    $("#pp_apps").style.opacity = $("#pp_ok").checked ? 1 : .4;
+    const sd = $("#pp_sede").value;
+    $("#pp_sede_txt").textContent = sd ? `Gestore ${sd}: in ogni app vede e modifica solo i dati di ${sd}. In Garage vede solo le sue moto e fa i check.` : "Vede i dati di tutti i punti vendita. In Garage è amministratore (come il responsabile).";
+  };
+  $("#pp_ok").onchange = sync; $("#pp_sede").onchange = sync; sync();
   $("#sheet").dataset.id = id;
   const ov = $("#ov"); ov.hidden = false; requestAnimationFrame(() => ov.classList.add("show"));
 }
@@ -231,9 +239,8 @@ async function salva(revoca) {
   const id = $("#sheet").dataset.id, err = $("#pp_err");
   const ok = revoca ? false : $("#pp_ok").checked;
   const apps = [...document.querySelectorAll("#sheet [data-app]")].filter(i => i.checked).map(i => i.dataset.app);
-  const g = $("#pp_garage").value, [gr, gs] = g.split(":");
   err.textContent = "";
-  const { error } = await sb.rpc("hub_imposta", { p_user: id, p_approvato: ok, p_apps: apps, p_garage: ok ? gr : "nessuno", p_sede: gs || null });
+  const { error } = await sb.rpc("hub_imposta", { p_user: id, p_approvato: ok, p_apps: apps, p_sede: $("#pp_sede").value || null });
   if (error) { err.textContent = traduci(error); return; }
   chiudi(); await caricaPersone(); vHome();
 }
@@ -249,7 +256,9 @@ async function caricaIo() {
 }
 async function caricaPersone() {
   if (!io || !io.admin) { persone = []; return; }
-  const { data, error } = await sb.rpc("hub_lista"); if (!error) persone = data || [];
+  const [a, b] = await Promise.all([sb.rpc("hub_lista"), sb.rpc("inviti_lista")]);
+  if (!a.error) persone = a.data || [];
+  if (!b.error) inviti = (b.data || []).filter(i => i.ruolo === "gestore");
 }
 async function avvia() {
   if (!sb) { // libreria non caricata (offline): uso l'ultima situazione nota
@@ -275,9 +284,10 @@ document.addEventListener("click", async ev => {
   else if (act === "ricarica") { a.disabled = true; await avvia(); }
   else if (act === "esci") { await sb.auth.signOut({ scope: "local" }).catch(() => {}); localStorage.removeItem(CACHE_IO); session = null; io = null; persone = []; modo = "in"; vGate(); }
   else if (act === "invita") {
-    const testo = "Registrati qui e aspetta che ti accetti: " + location.origin + "/";
+    const url = location.origin + "/" + (a.dataset.cod ? "#invito=" + a.dataset.cod : "");
+    const testo = a.dataset.cod ? `Registrati qui come gestore ${a.dataset.sede}: ${url}` : "Registrati qui e aspetta che ti accetti: " + url;
     if (navigator.share) navigator.share({ title: "Le mie app", text: testo }).catch(() => {});
-    else { try { await navigator.clipboard.writeText(location.origin + "/"); a.querySelector(".t").textContent = "Link copiato"; } catch (e) { prompt("Copia il link", location.origin + "/"); } }
+    else { try { await navigator.clipboard.writeText(url); const v = a.querySelector(".v") || a.querySelector(".t"); v.textContent = "Link copiato"; } catch (e) { prompt("Copia il link", url); } }
   }
 });
 if (sb) sb.auth.onAuthStateChange((ev, s) => {
