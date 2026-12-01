@@ -193,6 +193,7 @@ function vHome() {
       <p class="foot">Chi si registra con questi link non deve essere accettato: entra già come gestore di quel punto vendita. Le altre app gliele aggiungi da Permessi.</p>` : "")
     + `<h2>Account</h2><div class="list">
         <div class="row"><span class="t">${esc(io.email || "")}<span class="s">${io.admin ? "Amministratore" : "Utente"}</span></span></div>
+        <button class="row" data-act="aggiorna"><span class="t" style="color:var(--blue)">Aggiorna l'app</span><span class="v">scarica l'ultima versione</span></button>
         <button class="row" data-act="esci"><span class="t" style="color:var(--red)">Esci</span></button></div>`;
 }
 function riassunto(p) {
@@ -288,6 +289,15 @@ document.addEventListener("click", async ev => {
   else if (act === "salva") salva(false);
   else if (act === "revoca") salva(true);
   else if (act === "ricarica") { a.disabled = true; await avvia(); }
+  else if (act === "aggiorna") {
+    // aggiorna tutte le app del sito: nuovi service worker, cache svuotate, pagina ricaricata (login e dati restano)
+    a.disabled = true; const t = a.querySelector(".v"); if (t) t.textContent = "Aggiornamento…";
+    try {
+      if ("serviceWorker" in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update().catch(() => {}))); }
+      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    } catch (e) {}
+    location.replace("/?r=" + Date.now());
+  }
   else if (act === "esci") { await sb.auth.signOut({ scope: "local" }).catch(() => {}); localStorage.removeItem(CACHE_IO); session = null; io = null; persone = []; modo = "in"; vGate(); }
   else if (act === "invita") {
     const url = location.origin + "/" + (a.dataset.cod ? "#invito=" + a.dataset.cod : "");
