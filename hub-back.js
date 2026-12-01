@@ -14,13 +14,17 @@
     "#hub-back.top-right{top:calc(env(safe-area-inset-top) + 8px);right:10px}" +
     "#hub-back.bottom-left{bottom:calc(env(safe-area-inset-bottom) + 70px);left:10px}" +
     "@media (prefers-color-scheme:dark){#hub-back{background:rgba(44,44,46,.82);color:#0a84ff}}" +
+    "#hub-back.inline{position:static;height:auto;padding:0;margin:0 0 2px -2px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:15px;font-weight:400;gap:4px}" +
+    "#hub-back.inline svg{width:10px;height:16px}" +
     "@media print{#hub-back{display:none}}";
   document.head.appendChild(css);
   function add() {
     var a = document.createElement("a");
     a.id = "hub-back"; a.className = pos; a.href = "/"; a.setAttribute("aria-label", "Torna a Le mie app");
     a.innerHTML = '<svg viewBox="0 0 9 14"><path d="M7.5 1.5 2 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>App';
-    document.body.appendChild(a);
+    // se l'app ha preparato un posto apposito (es. Garage), il pulsante va lì invece che sopra la pagina
+    var slot = document.getElementById("hub-back-slot");
+    if (slot) { a.className = "inline"; slot.appendChild(a); } else document.body.appendChild(a);
   }
   if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
 })();
