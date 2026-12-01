@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le mie app</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le mie app">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--txt:#000;--sub:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--txt:#fff;--sub:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px);-webkit-user-select:none;user-select:none}
+.wrap{max-width:560px;margin:0 auto}
+.date{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--sub);margin:0 2px 2px}
+h1{font-size:34px;font-weight:700;letter-spacing:.2px;margin:0 2px 26px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px}
+@media (min-width:520px){.grid{grid-template-columns:repeat(4,96px);justify-content:start;gap:26px 28px}}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--txt);transition:transform .12s}
+.app:active{transform:scale(.9)}
+.ico{width:100%;max-width:72px;aspect-ratio:1;border-radius:23%;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.14);display:grid;place-items:center;background:#ccc}
+.ico img{width:100%;height:100%;display:block;object-fit:cover}
+.ico.budget{background:#34c759;color:#fff;font-weight:700;font-size:38px}
+.lbl{font-size:12.5px;font-weight:500;text-align:center;line-height:1.15;max-width:84px}
+.list{margin-top:34px;background:var(--card);border-radius:12px;overflow:hidden}
+.list a{display:flex;align-items:center;gap:12px;padding:11px 16px;color:var(--txt);text-decoration:none}
+.list a+a{border-top:.5px solid var(--sep)}
+.list .t{flex:1;font-size:16px}.list .s{font-size:13px;color:var(--sub)}
+.list .mini{width:30px;height:30px;border-radius:7px;overflow:hidden;flex:none}
+.list .mini img{width:100%;height:100%}
+.list .chev{color:var(--sub);font-size:20px}
+.foot{margin:18px 4px 0;font-size:13px;color:var(--sub);line-height:1.4}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="date" id="date"></p>
+  <h1 id="saluto">Le mie app</h1>
+  <div class="grid" id="grid"></div>
+  <div class="list" id="list"></div>
+  <p class="foot">Tocca un'app per aprirla. Per tornare qui usa il pulsante <b>App</b> in alto.</p>
+</div>
+<script>
+const APPS = [
+  { id: "garage", nome: "Garage", desc: "Moto, ricambi e check", url: "/garage/", icon: "/garage/icon-192.png" },
+  { id: "prenotazioni", nome: "Prenotazioni", desc: "Tavoli e prenotazioni", url: "/prenotazioni/", icon: "/prenotazioni/icon-192.png" },
+  { id: "giornate", nome: "Giornate", desc: "Giorni lavorati e guadagno", url: "/giornate/", icon: "/giornate/icon-192.png" },
+  { id: "budget", nome: "Budget", desc: "Entrate, spese e risparmi", url: "/budget/", icon: null }
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function ico(a, cls) { return a.icon ? `<span class="${cls}"><img src="${a.icon}" alt=""></span>` : `<span class="${cls} budget">€</span>`; }
+function render(nascoste) {
+  const vis = APPS.filter(a => !nascoste.has(a.id));
+  document.getElementById("grid").innerHTML = vis.map(a => `<a class="app" href="${a.url}" data-id="${a.id}">${ico(a, "ico")}<span class="lbl">${esc(a.nome)}</span></a>`).join("");
+  document.getElementById("list").innerHTML = vis.map(a => `<a href="${a.url}" data-id="${a.id}">${a.icon ? `<span class="mini"><img src="${a.icon}" alt=""></span>` : `<span class="mini ico budget" style="font-size:17px;box-shadow:none">€</span>`}<span class="t">${esc(a.nome)}<br><span class="s">${esc(a.desc)}</span></span><span class="chev">›</span></a>`).join("");
+}
+// le app aperte da qui mostrano il pulsante per tornare indietro
+try { sessionStorage.setItem("hub", "1"); } catch (e) {}
+const d = new Date(), h = d.getHours();
+document.getElementById("date").textContent = d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+document.getElementById("saluto").textContent = h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
+
+// Garage è nascosta a chi ha un account senza accesso (es. categoria Famiglia)
+let nascoste = new Set();
+try { const n = JSON.parse(localStorage.getItem("hub-nascoste") || "[]"); nascoste = new Set(n); } catch (e) {}
+render(nascoste);
+(async () => {
+  try {
+    const raw = localStorage.getItem("sb-jbfuaxwusglfgikjtdqa-auth-token");
+    if (!raw || !navigator.onLine) return;
+    const tok = JSON.parse(raw).access_token; if (!tok) return;
+    const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiZnVheHd1c2dsZmdpa2p0ZHFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNzc5NzYsImV4cCI6MjExMDc1Mzk3Nn0.qIAs1D2IoM6K_f1z_hY6WxZZpyU9-XusZNMC3jpedKE";
+    const r = await fetch("https://jbfuaxwusglfgikjtdqa.supabase.co/rest/v1/rpc/mio_ruolo", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: "{}" });
+    if (!r.ok) return; // token scaduto o rete: lascio tutto com'è
+    const ruolo = await r.json();
+    const n = new Set(ruolo ? [] : ["garage"]);
+    localStorage.setItem("hub-nascoste", JSON.stringify([...n]));
+    if ([...n].join() !== [...nascoste].join()) render(n);
+  } catch (e) {}
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+</script>
+</body>
+</html>
