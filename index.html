@@ -6,7 +6,7 @@
 <title>Le mie app</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Le mie app">
+<meta name="apple-mobile-web-app-title" content="App">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -14,15 +14,16 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--txt:#000;--sub:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--txt:#fff;--sub:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6)}}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--txt:#000;--sub:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--blue:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(120,120,128,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--txt:#fff;--sub:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--blue:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(120,120,128,.24)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px);-webkit-user-select:none;user-select:none}
+body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 34px)}
 .wrap{max-width:560px;margin:0 auto}
 .date{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--sub);margin:0 2px 2px}
 h1{font-size:34px;font-weight:700;letter-spacing:.2px;margin:0 2px 26px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px}
+h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.3px;color:var(--sub);margin:30px 16px 7px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;-webkit-user-select:none;user-select:none}
 @media (min-width:520px){.grid{grid-template-columns:repeat(4,96px);justify-content:start;gap:26px 28px}}
 .app{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--txt);transition:transform .12s}
 .app:active{transform:scale(.9)}
@@ -30,63 +31,266 @@ h1{font-size:34px;font-weight:700;letter-spacing:.2px;margin:0 2px 26px}
 .ico img{width:100%;height:100%;display:block;object-fit:cover}
 .ico.budget{background:#34c759;color:#fff;font-weight:700;font-size:38px}
 .lbl{font-size:12.5px;font-weight:500;text-align:center;line-height:1.15;max-width:84px}
-.list{margin-top:34px;background:var(--card);border-radius:12px;overflow:hidden}
-.list a{display:flex;align-items:center;gap:12px;padding:11px 16px;color:var(--txt);text-decoration:none}
-.list a+a{border-top:.5px solid var(--sep)}
-.list .t{flex:1;font-size:16px}.list .s{font-size:13px;color:var(--sub)}
-.list .mini{width:30px;height:30px;border-radius:7px;overflow:hidden;flex:none}
-.list .mini img{width:100%;height:100%}
-.list .chev{color:var(--sub);font-size:20px}
-.foot{margin:18px 4px 0;font-size:13px;color:var(--sub);line-height:1.4}
+.empty{color:var(--sub);font-size:15px;line-height:1.45;margin:0 4px}
+.list{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 16px;color:var(--txt);text-decoration:none;width:100%;border:0;background:none;font:inherit;text-align:left}
+.list>.row+.row,.list>.row+label.row,.list>label.row+.row{border-top:.5px solid var(--sep)}
+button.row{cursor:pointer}button.row:active,a.row:active{background:var(--fill)}
+.row .t{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.row .s{display:block;font-size:13px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{color:var(--sub);font-size:15px;white-space:nowrap}
+.mini{width:30px;height:30px;border-radius:7px;overflow:hidden;flex:none;display:grid;place-items:center}
+.mini img{width:100%;height:100%}
+.mini.budget{background:#34c759;color:#fff;font-weight:700;font-size:17px}
+.chev{color:var(--sub);font-size:20px;opacity:.6}
+.pill{font-size:12px;font-weight:600;padding:3px 8px;border-radius:10px;white-space:nowrap}
+.pill.wait{background:rgba(255,149,0,.16);color:var(--orange)}
+.pill.adm{background:rgba(0,122,255,.13);color:var(--blue)}
+.count{background:var(--red);color:#fff;font-size:12px;font-weight:600;border-radius:10px;padding:1px 7px;text-transform:none;letter-spacing:0}
+.foot{margin:10px 16px 0;font-size:13px;color:var(--sub);line-height:1.4}
+.link{background:none;border:0;color:var(--blue);font:inherit;font-size:16px;padding:0;cursor:pointer}
+.btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5}.btn.sm{display:inline-block;width:auto;height:30px;padding:0 14px;border-radius:15px;font-size:14px}
+.btn.red{background:none;color:var(--red)}
+/* accesso */
+.gate{max-width:380px;margin:8vh auto 0;text-align:center}
+.gate .logo{width:84px;height:84px;margin:0 auto 18px;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.gate .logo img{width:100%;height:100%}
+.gate h1{margin:0 0 6px}.gate p{color:var(--sub);font-size:15px;line-height:1.4;margin:0 0 22px}
+.gate .list{text-align:left;margin-bottom:8px}
+.gate input{display:block;width:100%;border:0;background:none;outline:none;height:50px;padding:0 16px;font:inherit;font-size:17px;color:inherit}
+.gate input+input{border-top:.5px solid var(--sep)}
+.err{color:var(--red);font-size:14px;margin:10px 4px 0;min-height:18px;text-align:left}
+.ok{color:var(--green)}
+.gate .alt{margin-top:18px;display:flex;flex-direction:column;gap:14px;align-items:center}
+/* foglio */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.ov.show{opacity:1}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ov.show .sheet{transform:none}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:14px;max-height:85vh}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:4px}
+.sh-head b{font-size:17px}
+.sheet h2{margin-left:16px}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:var(--fill);border-radius:16px;transition:background .2s}
+.sw span::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:disabled+span{opacity:.5}
+select{font:inherit;font-size:15px;color:var(--sub);background:none;border:0;text-align:right;max-width:55%;-webkit-appearance:none;appearance:none;padding-right:2px;cursor:pointer}
 [hidden]{display:none!important}
+.spin{margin:30vh auto 0;width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--sub);border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <p class="date" id="date"></p>
-  <h1 id="saluto">Le mie app</h1>
-  <div class="grid" id="grid"></div>
-  <div class="list" id="list"></div>
-  <p class="foot">Tocca un'app per aprirla. Per tornare qui usa il pulsante <b>App</b> in alto.</p>
-</div>
+<div class="wrap" id="app"><div class="spin"></div></div>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+const SUPA_URL = "https://jbfuaxwusglfgikjtdqa.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiZnVheHd1c2dsZmdpa2p0ZHFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNzc5NzYsImV4cCI6MjExMDc1Mzk3Nn0.qIAs1D2IoM6K_f1z_hY6WxZZpyU9-XusZNMC3jpedKE";
 const APPS = [
   { id: "garage", nome: "Garage", desc: "Moto, ricambi e check", url: "/garage/", icon: "/garage/icon-192.png" },
   { id: "prenotazioni", nome: "Prenotazioni", desc: "Tavoli e prenotazioni", url: "/prenotazioni/", icon: "/prenotazioni/icon-192.png" },
   { id: "giornate", nome: "Giornate", desc: "Giorni lavorati e guadagno", url: "/giornate/", icon: "/giornate/icon-192.png" },
   { id: "budget", nome: "Budget", desc: "Entrate, spese e risparmi", url: "/budget/", icon: null }
 ];
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-function ico(a, cls) { return a.icon ? `<span class="${cls}"><img src="${a.icon}" alt=""></span>` : `<span class="${cls} budget">€</span>`; }
-function render(nascoste) {
-  const vis = APPS.filter(a => !nascoste.has(a.id));
-  document.getElementById("grid").innerHTML = vis.map(a => `<a class="app" href="${a.url}" data-id="${a.id}">${ico(a, "ico")}<span class="lbl">${esc(a.nome)}</span></a>`).join("");
-  document.getElementById("list").innerHTML = vis.map(a => `<a href="${a.url}" data-id="${a.id}">${a.icon ? `<span class="mini"><img src="${a.icon}" alt=""></span>` : `<span class="mini ico budget" style="font-size:17px;box-shadow:none">€</span>`}<span class="t">${esc(a.nome)}<br><span class="s">${esc(a.desc)}</span></span><span class="chev">›</span></a>`).join("");
-}
-// le app aperte da qui mostrano il pulsante per tornare indietro
-try { sessionStorage.setItem("hub", "1"); } catch (e) {}
-const d = new Date(), h = d.getHours();
-document.getElementById("date").textContent = d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
-document.getElementById("saluto").textContent = h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
+const SEDI = ["BO", "EP", "PE", "RU", "SB"];
+const GARAGE_OPZ = [["nessuno", "Nessun accesso"], ["admin", "Amministratore"], ...SEDI.map(s => ["gestore:" + s, "Gestore " + s])];
+const CACHE_IO = "hub-io-v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dataIt = d => d ? new Date(d).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "mai";
+try { sessionStorage.setItem("hub", "1"); } catch (e) {} // le app aperte da qui mostrano "‹ App"
 
-// Garage è nascosta a chi ha un account senza accesso (es. categoria Famiglia)
-let nascoste = new Set();
-try { const n = JSON.parse(localStorage.getItem("hub-nascoste") || "[]"); nascoste = new Set(n); } catch (e) {}
-render(nascoste);
-(async () => {
+let sb = null, session = null, io = null, persone = [], modo = "in", msgGate = "";
+try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) {}
+
+function ico(a, cls) { return a.icon ? `<span class="${cls}"><img src="${a.icon}" alt=""></span>` : `<span class="${cls} budget">€</span>`; }
+function appsVisibili() {
+  if (!io || !io.approvato) return [];
+  return APPS.filter(a => a.id === "garage" ? !!io.garage : (io.apps || []).includes(a.id));
+}
+function testata() {
+  const d = new Date(), h = d.getHours();
+  return `<p class="date">${esc(d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }))}</p><h1>${h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera"}</h1>`;
+}
+
+// ---------- schermate ----------
+function vGate() {
+  const t = { in: ["Accedi", "Entra con il tuo account."], up: ["Registrati", "Crea il tuo account. Potrai entrare dopo che sarai stato accettato."], pw: ["Password dimenticata", "Ti mandiamo un'email per sceglierne una nuova."] }[modo];
+  $("#app").innerHTML = `<div class="gate">
+    <div class="logo"><img src="/icon-192.png" alt=""></div>
+    <h1>${t[0]}</h1><p>${t[1]}</p>
+    <form id="fgate" autocomplete="on">
+      <div class="list"><input type="email" name="email" placeholder="Email" autocomplete="username" autocapitalize="off" required>
+      ${modo !== "pw" ? `<input type="password" name="pw" placeholder="Password" autocomplete="${modo === "up" ? "new-password" : "current-password"}" minlength="6" required>` : ""}</div>
+      <div class="err ${msgGate.startsWith("✓") ? "ok" : ""}" id="gerr">${esc(msgGate.replace(/^✓ ?/, ""))}</div>
+      <button class="btn" id="gbtn">${modo === "in" ? "Accedi" : modo === "up" ? "Crea account" : "Invia email"}</button>
+    </form>
+    <div class="alt">
+      ${modo !== "in" ? `<button class="link" data-modo="in">Ho già un account</button>` : `<button class="link" data-modo="up">Non hai un account? Registrati</button><button class="link" data-modo="pw">Password dimenticata?</button>`}
+    </div></div>`;
+  msgGate = "";
+  $("#fgate").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target, email = f.email.value.trim(), pw = f.pw ? f.pw.value : "", err = $("#gerr"), b = $("#gbtn");
+    err.className = "err"; err.textContent = ""; b.disabled = true;
+    try {
+      if (!sb) throw new Error("rete");
+      if (modo === "in") {
+        const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error;
+      } else if (modo === "up") {
+        const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + "/" } }); if (error) throw error;
+        if (!data.session) { modo = "in"; msgGate = "✓ Ti abbiamo mandato un'email: apri il link per confermare, poi accedi."; vGate(); return; }
+      } else {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/garage/" }); if (error) throw error;
+        modo = "in"; msgGate = "✓ Email inviata: apri il link per scegliere la nuova password."; vGate(); return;
+      }
+    } catch (e) { err.textContent = traduci(e); }
+    b.disabled = false;
+  };
+}
+function traduci(e) {
+  const m = String((e && e.message) || e).toLowerCase();
+  if (m.includes("invalid login")) return "Email o password non corrette.";
+  if (m.includes("already registered")) return "Esiste già un account con questa email: usa Accedi.";
+  if (m.includes("not confirmed")) return "Conferma prima l'email dal link che ti è arrivato.";
+  if (m.includes("password") && m.includes("6")) return "La password deve avere almeno 6 caratteri.";
+  if (m.includes("rate") || m.includes("security purposes")) return "Troppi tentativi: riprova tra qualche minuto.";
+  if (m.includes("fetch") || m.includes("rete") || m.includes("network")) return "Nessuna connessione. Riprova.";
+  return (e && e.message) || "Qualcosa non ha funzionato.";
+}
+
+function vAttesa() {
+  $("#app").innerHTML = `<div class="gate">
+    <div class="logo"><img src="/icon-192.png" alt=""></div>
+    <h1>In attesa</h1>
+    <p>Il tuo account <b>${esc(io && io.email || session.user.email)}</b> è stato creato. Potrai entrare appena un amministratore ti avrà accettato.</p>
+    <button class="btn" data-act="ricarica">Controlla di nuovo</button>
+    <div class="alt"><button class="link" data-act="esci">Esci</button></div></div>`;
+}
+
+function vHome() {
+  const vis = appsVisibili();
+  const attesa = persone.filter(p => !p.approvato);
+  $("#app").innerHTML = testata() + (vis.length
+    ? `<div class="grid">${vis.map(a => `<a class="app" href="${a.url}">${ico(a, "ico")}<span class="lbl">${esc(a.nome)}</span></a>`).join("")}</div>`
+    : `<p class="empty">Non hai ancora nessuna app. Chiedi all'amministratore di dartene una.</p>`)
+    + (io.admin ? `
+      <h2>Permessi ${attesa.length ? `<span class="count">${attesa.length}</span>` : ""}</h2>
+      <div class="list">${persone.length ? persone.map(rigaPersona).join("") : `<div class="row"><span class="t s">Caricamento…</span></div>`}</div>
+      <p class="foot">Chi si registra su questa pagina compare qui come <b>in attesa</b>: toccalo per accettarlo e scegliere le app.</p>
+      <div class="list" style="margin-top:14px"><button class="row" data-act="invita"><span class="t" style="color:var(--blue)">Invita una persona</span></button></div>` : "")
+    + `<h2>Account</h2><div class="list">
+        <div class="row"><span class="t">${esc(io.email || "")}<span class="s">${io.admin ? "Amministratore" : "Utente"}</span></span></div>
+        <button class="row" data-act="esci"><span class="t" style="color:var(--red)">Esci</span></button></div>`;
+}
+function riassunto(p) {
+  const n = [];
+  if (p.garage) n.push(p.garage === "admin" ? "Garage" : "Garage " + (p.sede || ""));
+  for (const a of APPS) if (a.id !== "garage" && (p.admin || (p.apps || []).includes(a.id))) n.push(a.nome);
+  return n.length ? n.join(" · ") : "Nessuna app";
+}
+function rigaPersona(p) {
+  const badge = !p.approvato ? `<span class="pill wait">In attesa</span>` : p.admin ? `<span class="pill adm">Admin</span>` : "";
+  return `<button class="row" data-persona="${p.id}"><span class="t">${esc(p.email)}<span class="s">${!p.approvato ? "Registrato il " + dataIt(p.creato) : esc(riassunto(p))}</span></span>${badge}<span class="chev">›</span></button>`;
+}
+
+// ---------- foglio permessi ----------
+function apriPersona(id) {
+  const p = persone.find(x => x.id === id); if (!p) return;
+  const io_ = p.id === session.user.id;
+  const approva = !p.approvato; // se è in attesa, il foglio parte già con "accetta"
+  const garageVal = p.garage === "admin" ? "admin" : p.garage === "gestore" ? "gestore:" + p.sede : "nessuno";
+  $("#sheet").innerHTML = `
+    <div class="sh-head"><button class="link" data-act="chiudi">Annulla</button><b>Permessi</b><button class="link" data-act="salva" style="font-weight:600">${approva ? "Accetta" : "Salva"}</button></div>
+    <div class="list"><div class="row"><span class="t">${esc(p.email)}<span class="s">Registrato il ${dataIt(p.creato)} · ultimo accesso ${dataIt(p.ultimo_accesso)}</span></span></div></div>
+    <h2>Accesso</h2>
+    <div class="list"><label class="row"><span class="t">Può entrare</span><span class="sw"><input type="checkbox" id="pp_ok" ${p.approvato || approva ? "checked" : ""} ${io_ ? "disabled" : ""}><span></span></span></label></div>
+    <div id="pp_apps">
+    <h2>App</h2>
+    <div class="list">
+      <label class="row">${ico(APPS[0], "mini")}<span class="t">Garage</span><select id="pp_garage">${GARAGE_OPZ.map(([v, l]) => `<option value="${v}" ${v === garageVal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${APPS.slice(1).map(a => `<label class="row">${ico(a, "mini")}<span class="t">${esc(a.nome)}</span><span class="sw"><input type="checkbox" data-app="${a.id}" ${p.admin || (p.apps || []).includes(a.id) ? "checked" : ""} ${p.admin ? "disabled" : ""}><span></span></span></label>`).join("")}
+    </div>
+    <p class="foot">${p.admin ? "È un amministratore: vede tutte le app e questa sezione Permessi." : "Vedrà solo le app attive."} In Garage il gestore vede solo le moto del suo punto vendita e fa i check. Prenotazioni si apre ancora con il codice d'accesso comune: qui decidi se l'icona compare.</p>
+    </div>
+    <div class="err" id="pp_err"></div>
+    ${!io_ && p.approvato ? `<div class="list" style="margin-top:10px"><button class="row" data-act="revoca"><span class="t" style="color:var(--red)">Togli l'accesso a tutte le app</span></button></div>` : ""}`;
+  const sync = () => { $("#pp_apps").style.opacity = $("#pp_ok").checked ? 1 : .4; };
+  $("#pp_ok").onchange = sync; sync();
+  $("#sheet").dataset.id = id;
+  const ov = $("#ov"); ov.hidden = false; requestAnimationFrame(() => ov.classList.add("show"));
+}
+function chiudi() { const ov = $("#ov"); ov.classList.remove("show"); setTimeout(() => { ov.hidden = true; }, 250); }
+async function salva(revoca) {
+  const id = $("#sheet").dataset.id, err = $("#pp_err");
+  const ok = revoca ? false : $("#pp_ok").checked;
+  const apps = [...document.querySelectorAll("#sheet [data-app]")].filter(i => i.checked).map(i => i.dataset.app);
+  const g = $("#pp_garage").value, [gr, gs] = g.split(":");
+  err.textContent = "";
+  const { error } = await sb.rpc("hub_imposta", { p_user: id, p_approvato: ok, p_apps: apps, p_garage: ok ? gr : "nessuno", p_sede: gs || null });
+  if (error) { err.textContent = traduci(error); return; }
+  chiudi(); await caricaPersone(); vHome();
+}
+
+// ---------- dati ----------
+async function caricaIo() {
   try {
-    const raw = localStorage.getItem("sb-jbfuaxwusglfgikjtdqa-auth-token");
-    if (!raw || !navigator.onLine) return;
-    const tok = JSON.parse(raw).access_token; if (!tok) return;
-    const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiZnVheHd1c2dsZmdpa2p0ZHFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNzc5NzYsImV4cCI6MjExMDc1Mzk3Nn0.qIAs1D2IoM6K_f1z_hY6WxZZpyU9-XusZNMC3jpedKE";
-    const r = await fetch("https://jbfuaxwusglfgikjtdqa.supabase.co/rest/v1/rpc/mio_ruolo", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: "{}" });
-    if (!r.ok) return; // token scaduto o rete: lascio tutto com'è
-    const ruolo = await r.json();
-    const n = new Set(ruolo ? [] : ["garage"]);
-    localStorage.setItem("hub-nascoste", JSON.stringify([...n]));
-    if ([...n].join() !== [...nascoste].join()) render(n);
-  } catch (e) {}
-})();
+    const { data, error } = await sb.rpc("hub_io"); if (error) throw error;
+    io = data; localStorage.setItem(CACHE_IO, JSON.stringify({ uid: session.user.id, io }));
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem(CACHE_IO)); if (c && c.uid === session.user.id) io = c.io; } catch (_) {}
+  }
+}
+async function caricaPersone() {
+  if (!io || !io.admin) { persone = []; return; }
+  const { data, error } = await sb.rpc("hub_lista"); if (!error) persone = data || [];
+}
+async function avvia() {
+  if (!sb) { // libreria non caricata (offline): uso l'ultima situazione nota
+    try { const c = JSON.parse(localStorage.getItem(CACHE_IO)); if (c) { io = c.io; session = { user: { id: c.uid, email: io.email } }; return io.approvato ? vHome() : vAttesa(); } } catch (e) {}
+    $("#app").innerHTML = `<div class="gate"><h1>Offline</h1><p>Collegati a internet per entrare la prima volta.</p></div>`; return;
+  }
+  const { data } = await sb.auth.getSession(); session = data.session;
+  if (!session) { io = null; return vGate(); }
+  await caricaIo();
+  if (!io || !io.approvato) return vAttesa();
+  vHome(); await caricaPersone(); vHome();
+}
+
+document.addEventListener("click", async ev => {
+  const m = ev.target.closest("[data-modo]"); if (m) { modo = m.dataset.modo; return vGate(); }
+  const p = ev.target.closest("[data-persona]"); if (p) return apriPersona(p.dataset.persona);
+  if (ev.target === $("#ov")) return chiudi();
+  const a = ev.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act;
+  if (act === "chiudi") chiudi();
+  else if (act === "salva") salva(false);
+  else if (act === "revoca") salva(true);
+  else if (act === "ricarica") { a.disabled = true; await avvia(); }
+  else if (act === "esci") { await sb.auth.signOut({ scope: "local" }).catch(() => {}); localStorage.removeItem(CACHE_IO); session = null; io = null; persone = []; modo = "in"; vGate(); }
+  else if (act === "invita") {
+    const testo = "Registrati qui e aspetta che ti accetti: " + location.origin + "/";
+    if (navigator.share) navigator.share({ title: "Le mie app", text: testo }).catch(() => {});
+    else { try { await navigator.clipboard.writeText(location.origin + "/"); a.querySelector(".t").textContent = "Link copiato"; } catch (e) { prompt("Copia il link", location.origin + "/"); } }
+  }
+});
+if (sb) sb.auth.onAuthStateChange((ev, s) => {
+  if (ev === "SIGNED_IN" && (!session || session.user.id !== s.user.id)) { session = s; avvia(); }
+  if (ev === "SIGNED_OUT") { session = null; io = null; vGate(); }
+});
+// quando torni sulla pagina aggiorno permessi e richieste in attesa
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !session || !sb || !$("#ov").hidden) return;
+  await caricaIo(); if (!io || !io.approvato) return vAttesa();
+  await caricaPersone(); vHome();
+});
+avvia();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
 </script>
 </body>
