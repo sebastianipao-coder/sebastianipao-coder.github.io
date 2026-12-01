@@ -1,6 +1,6 @@
 // Service worker di "Le mie app": tiene in cache solo la pagina iniziale,
 // così si apre anche senza rete. Le richieste delle singole app passano senza toccarle.
-const CACHE = "hub-v3";
+const CACHE = "hub-v4";
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const MIEI = ["/", "/index.html", "/manifest.json", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/hub-back.js",
   "/garage/icon-192.png", "/prenotazioni/icon-192.png", "/giornate/icon-192.png", LIB];

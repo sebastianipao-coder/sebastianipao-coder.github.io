@@ -114,7 +114,7 @@ try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: t
 function ico(a, cls) { return a.icon ? `<span class="${cls}"><img src="${a.icon}" alt=""></span>` : `<span class="${cls} budget">€</span>`; }
 function appsVisibili() {
   if (!io || !io.approvato) return [];
-  return APPS.filter(a => (io.apps || []).includes(a.id));
+  return APPS.filter(a => (io.apps || []).includes(a.id)).map(a => a.id === "garage" && io.garage && io.garage.ruolo === "meccanico" ? { ...a, nome: "Officina", desc: "Moto da sistemare", url: "/garage/#officina" } : a);
 }
 function testata() {
   const d = new Date(), h = d.getHours();
@@ -195,7 +195,7 @@ function vHome() {
         <button class="row" data-act="esci"><span class="t" style="color:var(--red)">Esci</span></button></div>`;
 }
 function riassunto(p) {
-  const n = APPS.filter(a => (p.apps || []).includes(a.id) || (p.admin && a.id !== "garage")).map(a => a.nome);
+  const n = APPS.filter(a => (p.apps || []).includes(a.id) || (p.admin && a.id !== "garage")).map(a => a.id === "garage" && p.garage === "meccanico" ? "Officina (meccanico)" : a.nome);
   return (p.sede ? p.sede + " · " : "") + (n.length ? n.join(" · ") : "Nessuna app");
 }
 function rigaPersona(p) {
@@ -217,6 +217,8 @@ function apriPersona(id) {
     <h2>Punto vendita</h2>
     <div class="list"><label class="row"><span class="t">Vede</span><select id="pp_sede" ${p.admin ? "disabled" : ""}><option value="">Tutti i punti vendita</option>${SEDI.map(x => `<option value="${x}" ${p.sede === x ? "selected" : ""}>Solo ${x}</option>`).join("")}</select></label></div>
     <p class="foot" id="pp_sede_txt"></p>
+    <div id="pp_ruolo_box"><h2>Ruolo in Garage</h2>
+    <div class="list"><label class="row"><span class="t">Ruolo</span><select id="pp_ruolo" ${p.admin ? "disabled" : ""}><option value="admin"${p.garage !== "meccanico" ? " selected" : ""}>Amministratore</option><option value="meccanico"${p.garage === "meccanico" ? " selected" : ""}>Meccanico (solo Officina)</option></select></label></div></div>
     <h2>App</h2>
     <div class="list">
       ${APPS.map(a => `<label class="row">${ico(a, "mini")}<span class="t">${esc(a.nome)}</span><span class="sw"><input type="checkbox" data-app="${a.id}" ${(p.apps || []).includes(a.id) || (p.admin && a.id !== "garage") ? "checked" : ""} ${p.admin && a.id !== "garage" ? "disabled" : ""}><span></span></span></label>`).join("")}
@@ -228,9 +230,12 @@ function apriPersona(id) {
   const sync = () => {
     $("#pp_apps").style.opacity = $("#pp_ok").checked ? 1 : .4;
     const sd = $("#pp_sede").value;
-    $("#pp_sede_txt").textContent = sd ? `Gestore ${sd}: in ogni app vede e modifica solo i dati di ${sd}. In Garage vede solo le sue moto e fa i check.` : "Vede i dati di tutti i punti vendita. In Garage è amministratore (come il responsabile).";
+    const mec = $("#pp_ruolo").value === "meccanico";
+    $("#pp_ruolo_box").hidden = !!sd;
+    $("#pp_sede_txt").textContent = sd ? `Gestore ${sd}: in ogni app vede e modifica solo i dati di ${sd}. In Garage vede solo le sue moto e fa i check.`
+      : mec ? "Meccanico: in Garage vede solo l'Officina con le moto da sistemare, senza prezzi." : "Vede i dati di tutti i punti vendita. In Garage è amministratore (come il responsabile).";
   };
-  $("#pp_ok").onchange = sync; $("#pp_sede").onchange = sync; sync();
+  $("#pp_ok").onchange = sync; $("#pp_sede").onchange = sync; $("#pp_ruolo").onchange = sync; sync();
   $("#sheet").dataset.id = id;
   const ov = $("#ov"); ov.hidden = false; requestAnimationFrame(() => ov.classList.add("show"));
 }
@@ -240,7 +245,7 @@ async function salva(revoca) {
   const ok = revoca ? false : $("#pp_ok").checked;
   const apps = [...document.querySelectorAll("#sheet [data-app]")].filter(i => i.checked).map(i => i.dataset.app);
   err.textContent = "";
-  const { error } = await sb.rpc("hub_imposta", { p_user: id, p_approvato: ok, p_apps: apps, p_sede: $("#pp_sede").value || null });
+  const { error } = await sb.rpc("hub_imposta", { p_user: id, p_approvato: ok, p_apps: apps, p_sede: $("#pp_sede").value || null, p_ruolo_garage: $("#pp_sede").value ? null : $("#pp_ruolo").value });
   if (error) { err.textContent = traduci(error); return; }
   chiudi(); await caricaPersone(); vHome();
 }
