@@ -103,3 +103,6 @@ begin
     where m.user_id is not null or (p.user_id is null and c.categoria is null)
     order by u.created_at;
 end $$;
+
+-- Aggiornamento: l'elenco delle app ammesse ora comprende anche 'creme'
+-- (hub_imposta e hub_io aggiornate in creme.sql del repo creme).
