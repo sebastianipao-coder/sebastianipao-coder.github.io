@@ -99,6 +99,28 @@ input,select{font:inherit;font-size:17px;color:var(--txt)}
 .ok{color:var(--green)}
 .warn{background:rgba(255,149,0,.12);color:var(--txt);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.4;margin:6px 0 0}
 .warn b{color:var(--orange)}
+/* schede giorno e fornitore */
+.stick{position:sticky;top:0;z-index:20;margin:0 -16px;padding:calc(env(safe-area-inset-top) + 6px) 16px 8px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.stick .seg{margin:0 0 10px}
+.chips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-shadow:0 .5px 1.5px rgba(0,0,0,.08)}
+.chip:active{opacity:.6}
+.chip i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.chip i.ck{color:var(--green);font-size:13px}
+.chip.on{background:var(--blue);color:#fff}.chip.on i{color:rgba(255,255,255,.8)}.chip.on i.ck{color:#fff}
+.fhead{display:flex;align-items:flex-end;justify-content:space-between;margin:18px 4px 8px}
+.fhead b{display:block;font-size:22px;font-weight:700}
+.fhead span{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+.fhead em{font-style:normal;color:var(--blue);font-weight:600}
+.bar{height:4px;border-radius:2px;background:var(--fill);margin:0 4px 14px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--green);border-radius:2px;transition:width .25s}
+/* riepilogo */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+.tile{background:var(--card);border-radius:14px;padding:12px 12px 11px;display:flex;flex-direction:column;gap:4px}
+.tile b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{font-size:12.5px;color:var(--sub);line-height:1.2}
+.blue{color:var(--blue)}.orange{color:var(--orange)!important}.green{color:var(--green)!important}
 [hidden]{display:none!important}
 .spin{margin:30vh auto 0;width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--sub);border-radius:50%;animation:r .8s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
@@ -106,9 +128,10 @@ input,select{font:inherit;font-size:17px;color:var(--txt)}
 </head>
 <body>
 <div class="wrap"><div id="hub-back-slot"></div><div id="app"><div class="spin"></div></div></div>
-<div class="go" id="go" hidden><button class="btn" data-act="riepilogo">Cosa ordinare</button></div>
+<div class="go" id="go" hidden><button class="btn" data-act="avanti">Avanti</button></div>
 <nav class="tabs" id="tabs" hidden>
   <button data-tab="ordine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Ordine</button>
+  <button data-tab="riepilogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v15.5l-2.5-1.5-2.5 1.5-2.5-1.5-2.5 1.5-2.5-1.5-2.5 1.5V5A1.5 1.5 0 0 1 6 3.5z"/><path d="M8.5 9h7M8.5 13h7"/></svg>Riepilogo</button>
   <button data-tab="prodotti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg>Prodotti</button>
 </nav>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
@@ -124,7 +147,8 @@ const num = n => Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 })
 const leggi = v => { const s = String(v ?? "").trim().replace(",", "."); if (s === "") return null; const n = Number(s); return isFinite(n) && n >= 0 ? n : null; };
 
 let sb = null, session = null, io = null;
-const S = { tab: "ordine", giorno: giornoProposto(), forn: [], prod: [], conta: {} };
+const S = { tab: "ordine", giorno: giornoProposto(), forn: [], prod: [], conta: {}, fsel: {} };
+try { Object.assign(S.fsel, JSON.parse(sessionStorage.getItem("ordini-fsel")) || {}); } catch (e) {}
 try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) {}
 
 // Da domenica a mercoledì escluso si prepara l'ordine del mercoledì, da giovedì a domenica quello della domenica.
@@ -204,40 +228,74 @@ function render() {
   if (!io) return;
   $("#tabs").hidden = false;
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
-  $("#go").hidden = S.tab !== "ordine";
-  $("#app").innerHTML = S.tab === "ordine" ? vOrdine() : vProdotti();
+  $("#go").hidden = S.tab !== "ordine" || !fornGiorno().length;
+  $("#app").innerHTML = S.tab === "ordine" ? vOrdine() : S.tab === "riepilogo" ? vRiepilogo() : vProdotti();
+  if (S.tab === "ordine") { aggiornaGo(); const c = $(".chip.on"); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); }
+}
+
+// fornitore scelto (uno per giorno), ricordato finché l'app resta aperta
+function fornScelto() {
+  const forn = fornGiorno();
+  let id = S.fsel[S.giorno];
+  if (!forn.some(f => f.id === id)) id = (forn.find(f => prodGiorno(f).length) || forn[0] || {}).id;
+  S.fsel[S.giorno] = id;
+  return forn.find(f => f.id === id);
+}
+function statoForn(f) {
+  const ps = prodGiorno(f), righe = ps.map(p => daOrdinare(p));
+  return { tot: ps.length, contati: righe.filter(n => n !== null).length, ord: righe.filter(n => n > 0).length, pezzi: righe.reduce((a, n) => a + (n > 0 ? n : 0), 0) };
+}
+const segGiorni = () => `<div class="seg">${Object.entries(GIORNI).map(([k, v]) => `<button data-giorno="${k}" class="${S.giorno === k ? "on" : ""}">${v}</button>`).join("")}</div>`;
+function chipForn(f, on) {
+  const st = statoForn(f);
+  const badge = !st.tot ? "" : st.contati === st.tot ? `<i class="ck">✓</i>` : `<i>${st.contati}/${st.tot}</i>`;
+  return `<button class="chip ${on ? "on" : ""}" data-fsel="${f.id}" id="ch-${f.id}">${esc(f.nome)}${badge}</button>`;
 }
 
 function vOrdine() {
   const pv = io.sede ? ` · ${esc(io.sede)}` : "";
-  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Ordini</h1>
-    <div class="seg">${Object.entries(GIORNI).map(([k, v]) => `<button data-giorno="${k}" class="${S.giorno === k ? "on" : ""}">${v}</button>`).join("")}</div>
-    <p class="foot" style="margin-top:2px">Scrivi quanti pezzi hai: a destra vedi quanti ordinarne.</p>`;
+  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Ordini</h1>`;
   const forn = fornGiorno();
-  if (!forn.length) return h + `<div class="list" style="margin-top:16px"><div class="empty">Nessun fornitore per ${GIORNI[S.giorno].toLowerCase()}. Aggiungilo in Prodotti.</div></div>`;
-  for (const f of forn) {
-    const ps = prodGiorno(f);
-    h += `<h2><span>${esc(f.nome)}</span><span class="pill g" id="pf-${f.id}">${pillForn(f)}</span></h2><div class="list">`;
-    if (!ps.length) h += `<button class="row" data-act="tab-prodotti"><span class="t muted" style="color:var(--sub)">Nessun prodotto per ${GIORNI[S.giorno].toLowerCase()}</span><span class="chev">›</span></button>`;
-    for (const p of ps) {
-      const v = S.conta[p.id] ?? "";
-      h += `<label class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
-        <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${esc(v)}" autocomplete="off">
-        <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></label>`;
-    }
-    h += `</div>`;
+  if (!forn.length) return h + segGiorni() + `<div class="list" style="margin-top:16px"><div class="empty">Nessun fornitore per ${GIORNI[S.giorno].toLowerCase()}. Aggiungilo in Prodotti.</div></div>`;
+  const f = fornScelto(), ps = prodGiorno(f);
+  h += `<div class="stick">${segGiorni()}<div class="chips">${forn.map(x => chipForn(x, x.id === f.id)).join("")}</div></div>`;
+  h += `<div class="fhead"><div><b>${esc(f.nome)}</b><span id="fstato">${testoStato(f)}</span></div></div>
+    <div class="bar"><span id="fbar" style="width:${percent(f)}%"></span></div>`;
+  if (!ps.length) return h + `<div class="list"><button class="row" data-act="tab-prodotti"><span class="t" style="color:var(--sub)">Nessun prodotto con scorta per ${GIORNI[S.giorno].toLowerCase()}. Imposta le scorte in Prodotti.</span><span class="chev">›</span></button></div>`;
+  h += `<div class="list">`;
+  for (const p of ps) {
+    const v = S.conta[p.id] ?? "";
+    h += `<label class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
+      <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${esc(v)}" autocomplete="off">
+      <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></label>`;
   }
-  return h + `<div style="text-align:center;margin-top:22px"><button class="link" data-act="svuota" style="color:var(--red);font-size:15px">Svuota le caselle</button></div>`;
+  return h + `</div><p class="foot">Scrivi quanti pezzi hai: a destra vedi quanti ordinarne.</p>`;
 }
+function testoStato(f) {
+  const st = statoForn(f);
+  if (!st.tot) return "Nessun prodotto";
+  return `${st.contati} di ${st.tot} contati` + (st.ord ? ` · <em>${st.ord} da ordinare</em>` : "");
+}
+const percent = f => { const st = statoForn(f); return st.tot ? Math.round(st.contati / st.tot * 100) : 0; };
 function cellaRis(p) {
   const n = daOrdinare(p);
   if (n === null) return `<b>–</b><small>ordina</small>`;
   return n > 0 ? `<b>${num(n)}</b><small>ordina</small>` : `<b>0</b><small>a posto</small>`;
 }
 function classeRis(p) { const n = daOrdinare(p); return n === null ? "nd" : n > 0 ? "" : "zero"; }
-function pillForn(f) {
-  const ps = prodGiorno(f), fatti = ps.filter(p => daOrdinare(p) !== null).length;
-  return ps.length ? `${fatti}/${ps.length} contati` : "";
+function prossimoForn() { const forn = fornGiorno(), i = forn.findIndex(f => f.id === S.fsel[S.giorno]); return forn[i + 1]; }
+function aggiornaGo() {
+  const nx = prossimoForn(), b = $("#go .btn");
+  if (nx) { b.dataset.act = "avanti"; b.innerHTML = `Avanti: ${esc(nx.nome)} <span style="opacity:.7">›</span>`; }
+  else { b.dataset.act = "tab-riepilogo"; b.textContent = "Vedi il riepilogo"; }
+}
+// dopo ogni numero: aggiorna solo le parti che cambiano, senza ridisegnare (la tastiera resta aperta)
+function aggiornaRiga(p) {
+  const r = $("#r-" + p.id); if (r) { r.innerHTML = cellaRis(p); r.className = "res " + classeRis(p); }
+  const f = S.forn.find(x => x.id === p.fornitore_id); if (!f) return;
+  const ch = $("#ch-" + f.id); if (ch) ch.outerHTML = chipForn(f, true);
+  const st = $("#fstato"); if (st) st.innerHTML = testoStato(f);
+  const bar = $("#fbar"); if (bar) bar.style.width = percent(f) + "%";
 }
 
 function vProdotti() {
@@ -257,24 +315,27 @@ function vProdotti() {
 }
 
 // ---------- riepilogo ----------
-function riepilogo() {
-  let h = `<div class="sh-head"><span style="min-width:70px"></span><b>Ordine di ${GIORNI[S.giorno].toLowerCase()}</b><button type="button" class="link" data-act="chiudi">Fine</button></div>`;
-  const mancanti = [];
-  let qualcosa = false;
-  for (const f of fornGiorno()) {
-    const ps = prodGiorno(f); if (!ps.length) continue;
-    const righe = ps.map(p => ({ p, n: daOrdinare(p) }));
-    righe.filter(r => r.n === null).forEach(r => mancanti.push(`${r.p.nome} (${f.nome})`));
-    const ord = righe.filter(r => r.n > 0);
-    h += `<h2><span>${esc(f.nome)}</span>${ord.length ? `<span class="pill b">${ord.length} ${ord.length === 1 ? "prodotto" : "prodotti"}</span>` : ""}</h2><div class="list">`;
-    if (ord.length) { qualcosa = true; h += ord.map(r => `<div class="row tot"><span class="t">${esc(r.p.nome)}</span><span class="q">${num(r.n)}<small>pz</small></span></div>`).join(""); }
-    else h += `<div class="row"><span class="t ok">${righe.some(r => r.n === null) ? "Niente da ordinare tra i prodotti contati" : "Niente da ordinare"}</span></div>`;
+function vRiepilogo() {
+  const pv = io.sede ? ` · ${esc(io.sede)}` : "";
+  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Riepilogo</h1>${segGiorni()}`;
+  const forn = fornGiorno().filter(f => prodGiorno(f).length);
+  if (!forn.length) return h + `<div class="list" style="margin-top:16px"><div class="empty">Nessun prodotto da contare per ${GIORNI[S.giorno].toLowerCase()}. Imposta le scorte in Prodotti.</div></div>`;
+  const tot = forn.map(statoForn).reduce((a, s) => ({ ord: a.ord + s.ord, pezzi: a.pezzi + s.pezzi, manca: a.manca + s.tot - s.contati }), { ord: 0, pezzi: 0, manca: 0 });
+  h += `<div class="tiles">
+    <div class="tile"><b class="blue">${tot.ord}</b><span>Prodotti da ordinare</span></div>
+    <div class="tile"><b>${num(tot.pezzi)}</b><span>Pezzi in totale</span></div>
+    <div class="tile"><b class="${tot.manca ? "orange" : "green"}">${tot.manca || "✓"}</b><span>${tot.manca ? "Da contare" : "Tutto contato"}</span></div></div>`;
+  for (const f of forn) {
+    const st = statoForn(f), manca = st.tot - st.contati;
+    const ord = prodGiorno(f).map(p => ({ p, n: daOrdinare(p) })).filter(r => r.n > 0);
+    h += `<h2><span>${esc(f.nome)}</span>${st.ord ? `<span class="pill b">${st.ord} · ${num(st.pezzi)} pz</span>` : ""}</h2><div class="list">`;
+    h += ord.map(r => `<div class="row tot"><span class="t">${esc(r.p.nome)}</span><span class="q">${num(r.n)}<small>pz</small></span></div>`).join("");
+    if (manca) h += `<button class="row" data-vai="${f.id}"><span class="t orange">${manca === st.tot ? "Ancora da contare" : `${manca} ${manca === 1 ? "prodotto" : "prodotti"} da contare`}</span><span class="chev">›</span></button>`;
+    else if (!ord.length) h += `<div class="row"><span class="t green">Niente da ordinare</span></div>`;
     h += `</div>`;
   }
-  if (mancanti.length) h += `<div class="warn" style="margin-top:20px"><b>Non contati (${mancanti.length}):</b> ${esc(mancanti.join(", "))}.</div>`;
-  if (!qualcosa && !mancanti.length) h += `<p class="foot">Hai tutto: questa volta non serve ordinare niente.</p>`;
-  h += `<button type="button" class="btn danger" style="margin-top:24px" data-act="svuota">Nuovo conteggio</button>`;
-  apriFoglio(h);
+  return h + `<button type="button" class="btn danger" style="margin-top:28px" data-act="svuota">Nuovo conteggio</button>
+    <p class="foot" style="text-align:center">Svuota tutte le caselle di ${GIORNI[S.giorno].toLowerCase()}.</p>`;
 }
 
 // ---------- fogli di modifica ----------
@@ -387,18 +448,26 @@ async function elimina(btn) {
   chiudi(); toast("Eliminato"); await aggiorna();
 }
 
+function scegliForn(id) {
+  S.fsel[S.giorno] = id; try { sessionStorage.setItem("ordini-fsel", JSON.stringify(S.fsel)); } catch (e) {}
+  render(); scrollTo(0, 0);
+}
+
 // ---------- eventi ----------
 document.addEventListener("click", async ev => {
   const t = ev.target.closest("button,[data-act]"); if (!t) return;
   const d = t.dataset;
   if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.giorno) { S.giorno = d.giorno; caricaConta(); render(); return; }
+  if (d.fsel) { scegliForn(d.fsel); return; }
+  if (d.vai) { S.tab = "ordine"; scegliForn(d.vai); return; }
   if (d.prod) return foglioProdotto(S.prod.find(p => p.id === d.prod));
   if (d.nuovoProd) return foglioProdotto(null, d.nuovoProd);
   if (d.forn) return foglioFornitore(S.forn.find(f => f.id === d.forn));
   switch (d.act) {
     case "chiudi": return chiudi();
-    case "riepilogo": document.activeElement && document.activeElement.blur(); return riepilogo();
+    case "avanti": { const nx = prossimoForn(); if (nx) scegliForn(nx.id); return; }
+    case "tab-riepilogo": document.activeElement && document.activeElement.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); return;
     case "nuovo-forn": return foglioFornitore(null);
     case "tab-prodotti": S.tab = "prodotti"; render(); scrollTo(0, 0); return;
     case "elimina": return elimina(t);
@@ -411,15 +480,14 @@ document.addEventListener("click", async ev => {
 document.addEventListener("input", ev => {
   const id = ev.target.dataset.conta; if (!id) return;
   S.conta[id] = ev.target.value; salvaConta();
-  const p = S.prod.find(x => x.id === id); if (!p) return;
-  const r = $("#r-" + id); r.innerHTML = cellaRis(p); r.className = "res " + classeRis(p);
-  const pf = $("#pf-" + p.fornitore_id); const f = S.forn.find(x => x.id === p.fornitore_id); if (pf && f) pf.textContent = pillForn(f);
+  const p = S.prod.find(x => x.id === id); if (p) aggiornaRiga(p);
 });
 document.addEventListener("keydown", ev => {
   if (ev.key !== "Enter" || !ev.target.dataset.conta) return;
   ev.preventDefault();
   const tutti = [...document.querySelectorAll("[data-conta]")], i = tutti.indexOf(ev.target);
-  if (tutti[i + 1]) tutti[i + 1].focus(); else { ev.target.blur(); riepilogo(); }
+  if (tutti[i + 1]) tutti[i + 1].focus();
+  else { const nx = prossimoForn(); if (nx) { scegliForn(nx.id); const x = $("[data-conta]"); if (x) x.focus(); } else { ev.target.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); } }
 });
 $("#ov").addEventListener("click", ev => { if (ev.target.id === "ov") chiudi(); });
 
