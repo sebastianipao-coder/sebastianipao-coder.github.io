@@ -47,7 +47,13 @@ button.row{cursor:pointer}button.row:active{background:var(--fill)}
 .cnt input::placeholder{font-weight:400;color:var(--sub);font-size:15px}
 .cnt input:focus{box-shadow:0 0 0 2px var(--blue)}
 .cnt input::-webkit-outer-spin-button,.cnt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.res{width:64px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.cnt{gap:8px}
+.okb{flex:none;height:36px;min-width:44px;padding:0 10px;border:0;border-radius:9px;background:var(--fill);color:var(--sub);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.okb:active{opacity:.6}
+.okb.on{background:var(--green);color:#fff}
+.cnt input.isok{color:var(--green);font-size:15px}
+.res.isok b{color:var(--green)}
+.res{width:56px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .res b{display:block;font-size:19px;font-weight:700;color:var(--blue)}
 .res small{display:block;font-size:11px;color:var(--sub)}
 .res.zero b{color:var(--sub);font-weight:500}
@@ -172,7 +178,8 @@ const fornGiorno = () => S.forn.filter(f => S.giorno === "dom" || f.mercoledi);
 const scorta = p => S.giorno === "mer" ? Number(p.scorta_mercoledi) : Number(p.scorta_domenica);
 const prodDi = f => S.prod.filter(p => p.fornitore_id === f.id);
 const prodGiorno = f => prodDi(f).filter(p => scorta(p) > 0);
-function daOrdinare(p) { const ho = leggi(S.conta[p.id]); return ho === null ? null : Math.max(0, scorta(p) - ho); }
+const isOk = id => String(S.conta[id] ?? "").trim().toLowerCase() === "ok";
+function daOrdinare(p) { if (isOk(p.id)) return 0; const ho = leggi(S.conta[p.id]); return ho === null ? null : Math.max(0, scorta(p) - ho); }
 
 async function carica() {
   const [f, p] = await Promise.all([
@@ -265,11 +272,13 @@ function vOrdine() {
   h += `<div class="list">`;
   for (const p of ps) {
     const v = S.conta[p.id] ?? "";
-    h += `<label class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
-      <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${esc(v)}" autocomplete="off">
-      <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></label>`;
+    const ok = isOk(p.id);
+    h += `<div class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
+      <button type="button" class="okb ${ok ? "on" : ""}" data-okp="${p.id}" id="ok-${p.id}" aria-label="Segna ${esc(p.nome)} come a posto">OK</button>
+      <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${ok ? "OK" : esc(v)}" class="${ok ? "isok" : ""}" autocomplete="off">
+      <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></div>`;
   }
-  return h + `</div><p class="foot">Scrivi quanti pezzi hai: a destra vedi quanti ordinarne.</p>`;
+  return h + `</div><p class="foot">Scrivi quanti pezzi hai, oppure tocca OK se ne hai abbastanza: a destra vedi quanti ordinarne.</p>`;
 }
 function testoStato(f) {
   const st = statoForn(f);
@@ -280,9 +289,10 @@ const percent = f => { const st = statoForn(f); return st.tot ? Math.round(st.co
 function cellaRis(p) {
   const n = daOrdinare(p);
   if (n === null) return `<b>–</b><small>ordina</small>`;
+  if (isOk(p.id)) return `<b>✓</b><small>ok</small>`;
   return n > 0 ? `<b>${num(n)}</b><small>ordina</small>` : `<b>0</b><small>a posto</small>`;
 }
-function classeRis(p) { const n = daOrdinare(p); return n === null ? "nd" : n > 0 ? "" : "zero"; }
+function classeRis(p) { const n = daOrdinare(p); return n === null ? "nd" : isOk(p.id) ? "isok" : n > 0 ? "" : "zero"; }
 function prossimoForn() { const forn = fornGiorno(), i = forn.findIndex(f => f.id === S.fsel[S.giorno]); return forn[i + 1]; }
 function aggiornaGo() {
   const nx = prossimoForn(), b = $("#go .btn");
@@ -448,6 +458,17 @@ async function elimina(btn) {
   chiudi(); toast("Eliminato"); await aggiorna();
 }
 
+// OK = ne ho abbastanza, niente da ordinare. Toccandolo di nuovo si toglie.
+function segnaOk(id) {
+  const era = isOk(id);
+  if (era) delete S.conta[id]; else S.conta[id] = "ok";
+  salvaConta();
+  const i = $(`[data-conta="${id}"]`); if (i) { i.value = era ? "" : "OK"; i.classList.toggle("isok", !era); }
+  const b = $("#ok-" + id); if (b) b.classList.toggle("on", !era);
+  const p = S.prod.find(x => x.id === id); if (p) aggiornaRiga(p);
+  // con la tastiera aperta passa alla casella successiva
+  if (!era && i && document.activeElement === i) { const tutti = [...document.querySelectorAll("[data-conta]")], k = tutti.indexOf(i); if (tutti[k + 1]) tutti[k + 1].focus(); }
+}
 function scegliForn(id) {
   S.fsel[S.giorno] = id; try { sessionStorage.setItem("ordini-fsel", JSON.stringify(S.fsel)); } catch (e) {}
   render(); scrollTo(0, 0);
@@ -455,11 +476,14 @@ function scegliForn(id) {
 
 // ---------- eventi ----------
 document.addEventListener("click", async ev => {
+  const riga = ev.target.closest(".cnt");
+  if (riga && !ev.target.closest("button,input")) { const i = riga.querySelector("input"); if (i) i.focus(); return; }
   const t = ev.target.closest("button,[data-act]"); if (!t) return;
   const d = t.dataset;
   if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.giorno) { S.giorno = d.giorno; caricaConta(); render(); return; }
   if (d.fsel) { scegliForn(d.fsel); return; }
+  if (d.okp) { segnaOk(d.okp); return; }
   if (d.vai) { S.tab = "ordine"; scegliForn(d.vai); return; }
   if (d.prod) return foglioProdotto(S.prod.find(p => p.id === d.prod));
   if (d.nuovoProd) return foglioProdotto(null, d.nuovoProd);
@@ -480,8 +504,11 @@ document.addEventListener("click", async ev => {
 document.addEventListener("input", ev => {
   const id = ev.target.dataset.conta; if (!id) return;
   S.conta[id] = ev.target.value; salvaConta();
+  ev.target.classList.toggle("isok", isOk(id));
+  const b = $("#ok-" + id); if (b) b.classList.toggle("on", isOk(id));
   const p = S.prod.find(x => x.id === id); if (p) aggiornaRiga(p);
 });
+document.addEventListener("focusin", ev => { if (ev.target.dataset && ev.target.dataset.conta && isOk(ev.target.dataset.conta)) setTimeout(() => ev.target.select(), 0); });
 document.addEventListener("keydown", ev => {
   if (ev.key !== "Enter" || !ev.target.dataset.conta) return;
   ev.preventDefault();
