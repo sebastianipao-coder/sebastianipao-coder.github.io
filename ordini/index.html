@@ -55,7 +55,7 @@ button.row{cursor:pointer}button.row:active{background:var(--fill)}
 .res.isok b{color:var(--green)}
 .res{width:56px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .res b{display:block;font-size:19px;font-weight:700;color:var(--blue)}
-.res small{display:block;font-size:11px;color:var(--sub)}
+.res small{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .res.zero b{color:var(--sub);font-weight:500}
 .res.nd b{color:var(--sub);font-weight:400}
 .pill{font-size:12px;font-weight:600;padding:3px 8px;border-radius:10px;white-space:nowrap;text-transform:none;letter-spacing:0}
@@ -110,6 +110,7 @@ input,select{font:inherit;font-size:17px;color:var(--txt)}
 .stick .seg{margin:0 0 10px}
 .chips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
+.chips.unita{margin:10px -16px 0;padding-bottom:4px}.chips.unita .chip{height:30px;font-size:14px}
 .chip{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-shadow:0 .5px 1.5px rgba(0,0,0,.08)}
 .chip:active{opacity:.6}
 .chip i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -182,6 +183,8 @@ function salvaConta() { try { sessionStorage.setItem(chiaveConta(), JSON.stringi
 // ---------- dati ----------
 const fornGiorno = () => S.forn.filter(f => S.giorno === "dom" || f.mercoledi);
 const scorta = p => S.giorno === "mer" ? Number(p.scorta_mercoledi) : Number(p.scorta_domenica);
+const un = p => (p && p.unita) || "pz";
+const UNITA = ["pz", "coppie", "conf.", "cartoni", "casse", "bottiglie", "latte", "kg", "rotoli", "sacchi", "buste", "vaschette"];
 const prodDi = f => S.prod.filter(p => p.fornitore_id === f.id);
 const prodGiorno = f => prodDi(f).filter(p => scorta(p) > 0);
 const isOk = id => String(S.conta[id] ?? "").trim().toLowerCase() === "ok";
@@ -281,12 +284,12 @@ function vOrdine() {
     const v = S.conta[p.id] ?? "";
     const ok = isOk(p.id);
     const salta = S.visti[S.giorno + f.id] && daOrdinare(p) === null;
-    h += `<div class="row cnt ${salta ? "salta" : ""}" id="row-${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
+    h += `<div class="row cnt ${salta ? "salta" : ""}" id="row-${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))} ${esc(un(p))}</span></span>
       <button type="button" class="okb ${ok ? "on" : ""}" data-okp="${p.id}" id="ok-${p.id}" aria-label="Segna ${esc(p.nome)} come a posto">OK</button>
       <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${ok ? "OK" : esc(v)}" class="${ok ? "isok" : ""}" autocomplete="off">
       <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></div>`;
   }
-  return h + `</div><p class="foot">Scrivi quanti pezzi hai, oppure tocca OK se ne hai abbastanza: a destra vedi quanti ordinarne.</p>`;
+  return h + `</div><p class="foot">Scrivi quanti ne hai, oppure tocca OK se ne hai abbastanza: a destra vedi quanti ordinarne.</p>`;
 }
 function testoStato(f) {
   const st = statoForn(f);
@@ -296,9 +299,9 @@ function testoStato(f) {
 const percent = f => { const st = statoForn(f); return st.tot ? Math.round(st.contati / st.tot * 100) : 0; };
 function cellaRis(p) {
   const n = daOrdinare(p);
-  if (n === null) return `<b>–</b><small>ordina</small>`;
+  if (n === null) return `<b>–</b><small>${esc(un(p))}</small>`;
   if (isOk(p.id)) return `<b>✓</b><small>ok</small>`;
-  return n > 0 ? `<b>${num(n)}</b><small>ordina</small>` : `<b>0</b><small>a posto</small>`;
+  return n > 0 ? `<b>${num(n)}</b><small>${esc(un(p))}</small>` : `<b>0</b><small>a posto</small>`;
 }
 function classeRis(p) { const n = daOrdinare(p); return n === null ? "nd" : isOk(p.id) ? "isok" : n > 0 ? "" : "zero"; }
 function prossimoForn() { const forn = fornGiorno(), i = forn.findIndex(f => f.id === S.fsel[S.giorno]); return forn[i + 1]; }
@@ -325,7 +328,7 @@ function vProdotti() {
     const ps = prodDi(f);
     h += `<h2><span>${esc(f.nome)} <span class="pill ${f.mercoledi ? "b" : "g"}">${f.mercoledi ? "Dom + Mer" : "Solo dom"}</span></span><button class="link" data-forn="${f.id}">Modifica</button></h2><div class="list">`;
     for (const p of ps) {
-      const s = `Dom ${num(p.scorta_domenica)}` + (f.mercoledi ? ` · Mer ${num(p.scorta_mercoledi)}` : "");
+      const s = `Dom ${num(p.scorta_domenica)}` + (f.mercoledi ? ` · Mer ${num(p.scorta_mercoledi)}` : "") + ` · ${esc(un(p))}`;
       h += `<button class="row" data-prod="${p.id}"><span class="t">${esc(p.nome)}<span class="s">${s}</span></span><span class="chev">›</span></button>`;
     }
     h += `<button class="row add" data-nuovo-prod="${f.id}"><span class="t" style="color:var(--blue)">＋ Aggiungi prodotto</span></button></div>`;
@@ -342,14 +345,14 @@ function vRiepilogo() {
   const tot = forn.map(statoForn).reduce((a, s) => ({ ord: a.ord + s.ord, pezzi: a.pezzi + s.pezzi, manca: a.manca + s.tot - s.contati }), { ord: 0, pezzi: 0, manca: 0 });
   h += `<div class="tiles">
     <div class="tile"><b class="blue">${tot.ord}</b><span>Prodotti da ordinare</span></div>
-    <div class="tile"><b>${num(tot.pezzi)}</b><span>Pezzi in totale</span></div>
+    <div class="tile"><b>${forn.filter(f => statoForn(f).ord).length}</b><span>Fornitori da chiamare</span></div>
     <div class="tile"><b class="${tot.manca ? "orange" : "green"}">${tot.manca || "✓"}</b><span>${tot.manca ? "Da contare" : "Tutto contato"}</span></div></div>`;
   if (tot.manca) h += `<button class="avviso tap" data-act="completa"><b>⚠︎</b><span>Hai saltato <strong>${tot.manca} ${tot.manca === 1 ? "prodotto" : "prodotti"}</strong>: il riepilogo non è completo. Tocca per contarli.</span><span class="chev">›</span></button>`;
   for (const f of forn) {
     const st = statoForn(f), manca = st.tot - st.contati;
     const ord = prodGiorno(f).map(p => ({ p, n: daOrdinare(p) })).filter(r => r.n > 0);
-    h += `<h2><span>${esc(f.nome)}</span>${st.ord ? `<span class="pill b">${st.ord} · ${num(st.pezzi)} pz</span>` : ""}</h2><div class="list">`;
-    h += ord.map(r => `<div class="row tot"><span class="t">${esc(r.p.nome)}</span><span class="q">${num(r.n)}<small>pz</small></span></div>`).join("");
+    h += `<h2><span>${esc(f.nome)}</span>${st.ord ? `<span class="pill b">${st.ord} ${st.ord === 1 ? "prodotto" : "prodotti"}</span>` : ""}</h2><div class="list">`;
+    h += ord.map(r => `<div class="row tot"><span class="t">${esc(r.p.nome)}</span><span class="q">${num(r.n)}<small>${esc(un(r.p))}</small></span></div>`).join("");
     if (manca) h += `<button class="row" data-vai="${f.id}"><span class="t orange">${manca === st.tot ? "Ancora da contare" : `${manca} ${manca === 1 ? "prodotto" : "prodotti"} da contare`}</span><span class="chev">›</span></button>`;
     else if (!ord.length) h += `<div class="row"><span class="t green">Niente da ordinare</span></div>`;
     h += `</div>`;
@@ -379,21 +382,24 @@ function cambiati(prima, dopo) { const o = {}; for (const k in dopo) if (String(
 function eliminaBtn(testo) { return `<button type="button" class="btn danger" style="margin-top:24px" data-act="elimina">${esc(testo)}</button>`; }
 
 function foglioProdotto(p, fornId) {
-  const nuovo = !p; p = p || { nome: "", fornitore_id: fornId, scorta_domenica: "", scorta_mercoledi: "" };
+  const nuovo = !p; p = p || { nome: "", fornitore_id: fornId, scorta_domenica: "", scorta_mercoledi: "", unita: "pz" };
   const f0 = S.forn.find(f => f.id === p.fornitore_id);
   apri(head(nuovo ? "Nuovo prodotto" : "Prodotto", nuovo ? "Aggiungi" : "Salva") + `
     <div class="list"><label class="fld"><input type="text" name="nome" placeholder="Nome prodotto" value="${esc(p.nome)}" required ${nuovo ? "autofocus" : ""}></label>
     <label class="fld"><span>Fornitore</span><select name="fornitore_id" id="selForn">${S.forn.map(f => `<option value="${f.id}" ${f.id === p.fornitore_id ? "selected" : ""}>${esc(f.nome)}</option>`).join("")}</select></label></div>
     <div class="list" style="margin-top:12px"><label class="fld"><span>Posizione</span><select name="dopo" id="selDopo">${optDopo(p)}</select></label></div>
     <p class="foot">Stesso ordine del gestionale: scegli dopo quale prodotto va.</p>
-    <h2>Scorta da raggiungere (pezzi)</h2>
+    <h2>Unità</h2>
+    <div class="list"><label class="fld"><span>Si conta e si ordina in</span><input type="text" name="unita" id="inUnita" value="${esc(un(p))}" maxlength="20" autocapitalize="off" style="max-width:40%;text-align:right;flex:none;width:120px"></label></div>
+    <div class="chips unita">${UNITA.map(u => `<button type="button" class="chip ${u === un(p) ? "on" : ""}" data-unita="${u}">${u}</button>`).join("")}</div>
+    <h2>Scorta da raggiungere</h2>
     <div class="list"><label class="fld"><span>Domenica</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_domenica" placeholder="0" value="${esc(p.scorta_domenica)}"></label>
     <label class="fld" id="fldMer" ${f0 && f0.mercoledi ? "" : "hidden"}><span>Mercoledì</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_mercoledi" placeholder="0" value="${esc(p.scorta_mercoledi)}"></label></div>
-    <p class="foot">Esempio: scorta 20, ne hai 8 → ordini 12.</p>
+    <p class="foot">Esempio: scorta 20, ne hai 8 → ordini 12. Conta e scrivi le scorte nella stessa unità.</p>
     ${nuovo ? "" : eliminaBtn("Elimina prodotto")}`,
     async fd => {
       const f = S.forn.find(x => x.id === fd.get("fornitore_id"));
-      const dati = { nome: fd.get("nome").trim(), fornitore_id: f.id, scorta_domenica: leggi(fd.get("scorta_domenica")) ?? 0 };
+      const dati = { nome: fd.get("nome").trim(), fornitore_id: f.id, unita: (fd.get("unita") || "").trim() || "pz", scorta_domenica: leggi(fd.get("scorta_domenica")) ?? 0 };
       if (f.mercoledi) dati.scorta_mercoledi = leggi(fd.get("scorta_mercoledi")) ?? 0;
       if (!dati.nome) throw new Error("Scrivi il nome del prodotto.");
       const dopo = fd.get("dopo");
@@ -492,7 +498,7 @@ function vaiAvanti(verso) {
   S.vaiComunque = vai;
   apriFoglio(`<div class="sh-head"><span style="min-width:70px"></span><b>Hai saltato qualcosa</b><span style="min-width:70px"></span></div>
     <div class="avviso"><b>⚠︎</b><span>In <strong>${esc(f.nome)}</strong> ${m.length === 1 ? "manca 1 prodotto" : `mancano ${m.length} prodotti`}: scrivi quanti ne hai o tocca OK.</span></div>
-    <div class="list">${m.map(p => `<button type="button" class="row" data-salta="${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span><span class="chev">›</span></button>`).join("")}</div>
+    <div class="list">${m.map(p => `<button type="button" class="row" data-salta="${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))} ${esc(un(p))}</span></span><span class="chev">›</span></button>`).join("")}</div>
     <button type="button" class="btn" style="margin-top:20px" data-act="conta-saltati">Contali ora</button>
     <button type="button" class="btn grey" data-act="vai-comunque">Vai a ${esc(dove)} lo stesso</button>`);
 }
@@ -518,6 +524,7 @@ document.addEventListener("click", async ev => {
   if (d.okp) { segnaOk(d.okp); return; }
   if (d.vai) { S.tab = "ordine"; scegliForn(d.vai); return; }
   if (d.salta) return tornaA(d.salta);
+  if (d.unita) { $("#inUnita").value = d.unita; document.querySelectorAll("[data-unita]").forEach(b => b.classList.toggle("on", b === t)); return; }
   if (d.prod) return foglioProdotto(S.prod.find(p => p.id === d.prod));
   if (d.nuovoProd) return foglioProdotto(null, d.nuovoProd);
   if (d.forn) return foglioFornitore(S.forn.find(f => f.id === d.forn));

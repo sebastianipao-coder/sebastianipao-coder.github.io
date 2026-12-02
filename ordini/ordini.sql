@@ -113,3 +113,6 @@ select null, v.nome, v.mer, v.pos, null from (values
   ('Roger food/casaro', true, 1), ('Fabry frutta', true, 2), ('Granopuro', true, 3),
   ('Granopuro bibite', false, 4), ('Laura catering', false, 5), ('Gamba', false, 6)) v(nome, mer, pos)
 where not exists (select 1 from public.ordini_fornitori);
+
+-- Unità di ogni prodotto (pz, coppie, conf., cartoni...): scorta, conteggio e ordine sono nella stessa unità
+alter table public.ordini_prodotti add column if not exists unita text not null default 'pz' check (length(trim(unita)) between 1 and 20);
