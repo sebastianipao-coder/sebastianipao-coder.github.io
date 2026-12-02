@@ -116,3 +116,6 @@ where not exists (select 1 from public.ordini_fornitori);
 
 -- Unità di ogni prodotto (pz, coppie, conf., cartoni...): scorta, conteggio e ordine sono nella stessa unità
 alter table public.ordini_prodotti add column if not exists unita text not null default 'pz' check (length(trim(unita)) between 1 and 20);
+
+-- Nota libera per prodotto (es. "il cartone è da 5 sacchi"), mostrata in Ordine, Riepilogo e Prodotti
+alter table public.ordini_prodotti add column if not exists nota text check (nota is null or length(nota) <= 200);
