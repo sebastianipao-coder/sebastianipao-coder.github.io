@@ -481,8 +481,10 @@ function segnaOk(id) {
 }
 // prima di lasciare un fornitore: se ci sono prodotti senza numero né OK, avvisa
 const mancanti = f => prodGiorno(f).filter(p => daOrdinare(p) === null);
-function vaiAvanti() {
-  const f = fornScelto(), nx = prossimoForn(), dove = nx ? nx.nome : "il riepilogo";
+// verso = id di un fornitore (scheda toccata) oppure niente = il successivo / il riepilogo
+function vaiAvanti(verso) {
+  const f = fornScelto(), nx = verso ? S.forn.find(x => x.id === verso) : prossimoForn(), dove = nx ? nx.nome : "il riepilogo";
+  if (verso && f && verso === f.id) return;
   const vai = () => { if (f) S.visti[S.giorno + f.id] = true; if (nx) { scegliForn(nx.id); const x = $("[data-conta]"); if (x && S.tastiera) x.focus(); } else { document.activeElement && document.activeElement.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); } };
   const m = f ? mancanti(f) : [];
   if (!m.length) return vai();
@@ -512,7 +514,7 @@ document.addEventListener("click", async ev => {
   const d = t.dataset;
   if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.giorno) { S.giorno = d.giorno; caricaConta(); render(); return; }
-  if (d.fsel) { scegliForn(d.fsel); return; }
+  if (d.fsel) { S.tastiera = false; return vaiAvanti(d.fsel); }
   if (d.okp) { segnaOk(d.okp); return; }
   if (d.vai) { S.tab = "ordine"; scegliForn(d.vai); return; }
   if (d.salta) return tornaA(d.salta);
