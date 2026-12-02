@@ -106,3 +106,5 @@ end $$;
 
 -- Aggiornamento: l'elenco delle app ammesse ora comprende anche 'creme'
 -- (hub_imposta e hub_io aggiornate in creme.sql del repo creme).
+
+-- Aggiornamento: aggiunta anche 'ordini' (hub_imposta e hub_io aggiornate in ordini/ordini.sql).

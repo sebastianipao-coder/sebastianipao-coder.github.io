@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ordini</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ordini">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--txt:#000;--sub:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--blue:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(120,120,128,.12);--bar:rgba(249,249,249,.88)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--txt:#fff;--sub:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--blue:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(120,120,128,.24);--bar:rgba(22,22,23,.88)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 150px)}
+.wrap{max-width:620px;margin:0 auto}
+#hub-back-slot{min-height:22px}
+.where{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--sub);margin:4px 4px 2px}
+h1{font-size:34px;font-weight:700;letter-spacing:.2px;margin:0 4px 12px}
+h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.3px;color:var(--sub);margin:24px 16px 7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2 .link{font-size:14px;text-transform:none;letter-spacing:0}
+.list{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 16px;color:var(--txt);text-decoration:none;width:100%;border:0;background:none;font:inherit;text-align:left}
+.list>*+*{border-top:.5px solid var(--sep)}
+button.row{cursor:pointer}button.row:active{background:var(--fill)}
+.row .t{flex:1;min-width:0;font-size:16px}
+.row .s{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.chev{color:var(--sub);font-size:20px;opacity:.6}
+.add{color:var(--blue)}
+.empty{color:var(--sub);font-size:15px;line-height:1.45;padding:14px 16px}
+.foot{margin:8px 16px 0;font-size:13px;color:var(--sub);line-height:1.4}
+.link{background:none;border:0;color:var(--blue);font:inherit;font-size:17px;padding:0;cursor:pointer}
+.btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;text-decoration:none;text-align:center;line-height:50px}
+.btn:disabled{opacity:.5}.btn+.btn{margin-top:10px}
+.btn.grey{background:var(--card);color:var(--blue)}.btn.danger{background:var(--card);color:var(--red)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:0 0 6px}
+.seg button{flex:1;height:32px;border:0;border-radius:7px;background:none;color:var(--txt);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15);font-weight:600}
+/* riga di conteggio */
+.cnt input{width:76px;height:36px;border:0;border-radius:9px;background:var(--fill);text-align:center;font:inherit;font-size:17px;font-weight:600;color:var(--txt);outline:none;-moz-appearance:textfield;flex:none}
+.cnt input::placeholder{font-weight:400;color:var(--sub);font-size:15px}
+.cnt input:focus{box-shadow:0 0 0 2px var(--blue)}
+.cnt input::-webkit-outer-spin-button,.cnt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.res{width:64px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.res b{display:block;font-size:19px;font-weight:700;color:var(--blue)}
+.res small{display:block;font-size:11px;color:var(--sub)}
+.res.zero b{color:var(--sub);font-weight:500}
+.res.nd b{color:var(--sub);font-weight:400}
+.pill{font-size:12px;font-weight:600;padding:3px 8px;border-radius:10px;white-space:nowrap;text-transform:none;letter-spacing:0}
+.pill.b{background:rgba(0,122,255,.13);color:var(--blue)}.pill.g{background:var(--fill);color:var(--sub)}.pill.o{background:rgba(255,149,0,.16);color:var(--orange)}
+/* pulsante riepilogo e barra */
+.go{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 58px);z-index:39;padding:0 16px 10px;pointer-events:none}
+.go .btn{max-width:588px;margin:0 auto;pointer-events:auto;box-shadow:0 4px 16px rgba(0,122,255,.35)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 6px calc(env(safe-area-inset-bottom) + 4px)}
+.tabs button{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--sub);font:inherit;font-size:10.5px;font-weight:500;padding:3px 0;cursor:pointer}
+.tabs button.on{color:var(--blue)}
+.tabs svg{width:26px;height:26px}
+/* fogli */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.ov.show{opacity:1}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:93vh;overflow:auto;border-radius:14px 14px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);-webkit-overflow-scrolling:touch}
+.ov.show .sheet{transform:none}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:14px;max-height:85vh}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:4px;position:sticky;top:-8px;background:var(--bg);z-index:2}
+.sh-head b{font-size:17px;text-align:center;flex:1;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-head .link{min-width:70px;text-align:left}.sh-head .link:last-child{text-align:right;font-weight:600}
+input,select{font:inherit;font-size:17px;color:var(--txt)}
+.fld{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 16px}
+.fld>span{flex:1}
+.fld input:not([type=checkbox]),.fld select{border:0;background:none;outline:none;text-align:right;max-width:60%;color:var(--sub);-webkit-appearance:none;appearance:none}
+.fld input[type=text]{color:var(--txt);text-align:left;max-width:none;flex:1}
+.fld input[type=number]{width:90px;color:var(--txt);font-weight:600}
+.sw{position:relative;width:51px;height:31px;flex:none!important}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:var(--fill);border-radius:16px;transition:background .2s}
+.sw span::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.err{color:var(--red);font-size:14px;margin:10px 4px 0;min-height:18px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 130px);transform:translate(-50%,20px);opacity:0;z-index:60;background:rgba(30,30,32,.92);color:#fff;font-size:15px;padding:11px 16px;border-radius:14px;max-width:88vw;text-align:center;transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.gate{max-width:380px;margin:10vh auto 0;text-align:center}
+.gate .logo{width:84px;height:84px;margin:0 auto 18px;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.gate .logo img{width:100%;height:100%}
+.gate h1{margin:0 0 6px}.gate p{color:var(--sub);font-size:15px;line-height:1.4;margin:0 0 22px}
+.gate .list{text-align:left;margin-bottom:8px}
+.gate input{display:block;width:100%;border:0;background:none;outline:none;height:50px;padding:0 16px}
+.gate .alt{margin-top:18px}
+/* riepilogo */
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tot .q{font-size:19px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot .q small{font-size:12px;font-weight:400;color:var(--sub);margin-left:3px}
+.ok{color:var(--green)}
+.warn{background:rgba(255,149,0,.12);color:var(--txt);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.4;margin:6px 0 0}
+.warn b{color:var(--orange)}
+[hidden]{display:none!important}
+.spin{margin:30vh auto 0;width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--sub);border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="hub-back-slot"></div><div id="app"><div class="spin"></div></div></div>
+<div class="go" id="go" hidden><button class="btn" data-act="riepilogo">Cosa ordinare</button></div>
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="ordine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Ordine</button>
+  <button data-tab="prodotti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg>Prodotti</button>
+</nav>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPA_URL = "https://jbfuaxwusglfgikjtdqa.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiZnVheHd1c2dsZmdpa2p0ZHFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNzc5NzYsImV4cCI6MjExMDc1Mzk3Nn0.qIAs1D2IoM6K_f1z_hY6WxZZpyU9-XusZNMC3jpedKE";
+const GIORNI = { dom: "Domenica", mer: "Mercoledì" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = n => Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 });
+const leggi = v => { const s = String(v ?? "").trim().replace(",", "."); if (s === "") return null; const n = Number(s); return isFinite(n) && n >= 0 ? n : null; };
+
+let sb = null, session = null, io = null;
+const S = { tab: "ordine", giorno: giornoProposto(), forn: [], prod: [], conta: {} };
+try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) {}
+
+// Da domenica a mercoledì escluso si prepara l'ordine del mercoledì, da giovedì a domenica quello della domenica.
+function giornoProposto(d = new Date()) { const g = d.getDay(); return g >= 1 && g <= 3 ? "mer" : "dom"; }
+function traduci(e) {
+  const m = String((e && e.message) || e || ""), l = m.toLowerCase();
+  if (l.includes("invalid login")) return "Email o password non corrette.";
+  if (l.includes("fetch") || l.includes("network")) return "Nessuna connessione. Riprova.";
+  if (l.includes("row-level security") || l.includes("permission denied")) return "Non hai il permesso per farlo.";
+  return m || "Qualcosa non ha funzionato.";
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
+
+// ---------- conteggi: solo in questa sessione, caselle vuote a ogni nuovo ordine ----------
+const chiaveConta = () => "ordini-conta-" + S.giorno;
+function caricaConta() { try { S.conta = JSON.parse(sessionStorage.getItem(chiaveConta())) || {}; } catch (e) { S.conta = {}; } }
+function salvaConta() { try { sessionStorage.setItem(chiaveConta(), JSON.stringify(S.conta)); } catch (e) {} }
+
+// ---------- dati ----------
+const fornGiorno = () => S.forn.filter(f => S.giorno === "dom" || f.mercoledi);
+const scorta = p => S.giorno === "mer" ? Number(p.scorta_mercoledi) : Number(p.scorta_domenica);
+const prodDi = f => S.prod.filter(p => p.fornitore_id === f.id);
+const prodGiorno = f => prodDi(f).filter(p => scorta(p) > 0);
+function daOrdinare(p) { const ho = leggi(S.conta[p.id]); return ho === null ? null : Math.max(0, scorta(p) - ho); }
+
+async function carica() {
+  const [f, p] = await Promise.all([
+    sb.from("ordini_fornitori").select("*").order("posizione").order("nome"),
+    sb.from("ordini_prodotti").select("*").order("posizione").order("creato")
+  ]);
+  if (f.error) throw f.error; if (p.error) throw p.error;
+  S.forn = f.data; S.prod = p.data;
+  try { localStorage.setItem("ordini-cache", JSON.stringify({ uid: session.user.id, io, forn: S.forn, prod: S.prod })); } catch (e) {}
+}
+async function aggiorna() { try { await carica(); } catch (e) { toast(traduci(e)); } render(); }
+
+async function avvia() {
+  if (!sb) return vNoAccesso("Nessuna connessione. Riprova quando sei online.");
+  session = (await sb.auth.getSession()).data.session;
+  if (!session) return vGate();
+  let offline = false;
+  try { const { data, error } = await sb.rpc("hub_io"); if (error) throw error; io = data; }
+  catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("ordini-cache")); if (c && c.uid === session.user.id) { io = c.io; S.forn = c.forn; S.prod = c.prod; offline = true; } } catch (_) {}
+    if (!io) return vNoAccesso("Nessuna connessione. Riprova quando sei online.");
+  }
+  if (!io || !io.approvato || !(io.apps || []).includes("ordini")) return vNoAccesso("Non hai ancora accesso a Ordini. Chiedi all'amministratore di attivarla da Le mie app.");
+  caricaConta();
+  render();
+  if (!offline) await aggiorna(); else toast("Sei offline: elenco dell'ultima volta.");
+}
+
+// ---------- schermate ----------
+function vGate(msg = "") {
+  $("#tabs").hidden = true; $("#go").hidden = true;
+  $("#app").innerHTML = `<div class="gate"><div class="logo"><img src="icon-192.png" alt=""></div>
+    <h1>Ordini</h1><p>Entra con lo stesso account di "Le mie app".</p>
+    <form id="fgate"><div class="list"><input type="email" name="email" placeholder="Email" autocomplete="username" autocapitalize="off" required>
+    <input type="password" name="pw" placeholder="Password" autocomplete="current-password" required></div>
+    <div class="err" id="gerr">${esc(msg)}</div><button class="btn" id="gbtn">Accedi</button></form>
+    <div class="alt"><a class="link" href="/">Registrati da Le mie app</a></div></div>`;
+  $("#fgate").onsubmit = async ev => {
+    ev.preventDefault(); const f = ev.target; $("#gbtn").disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
+    if (error) { $("#gerr").textContent = traduci(error); $("#gbtn").disabled = false; return; }
+    avvia();
+  };
+}
+function vNoAccesso(t) {
+  $("#tabs").hidden = true; $("#go").hidden = true;
+  $("#app").innerHTML = `<div class="gate"><div class="logo"><img src="icon-192.png" alt=""></div><h1>Ordini</h1>
+    <p>${esc(t)}</p><a class="btn" href="/">Vai a Le mie app</a>
+    <div class="alt"><button class="link" data-act="esci">Esci</button></div></div>`;
+}
+
+function render() {
+  if (!io) return;
+  $("#tabs").hidden = false;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
+  $("#go").hidden = S.tab !== "ordine";
+  $("#app").innerHTML = S.tab === "ordine" ? vOrdine() : vProdotti();
+}
+
+function vOrdine() {
+  const pv = io.sede ? ` · ${esc(io.sede)}` : "";
+  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Ordini</h1>
+    <div class="seg">${Object.entries(GIORNI).map(([k, v]) => `<button data-giorno="${k}" class="${S.giorno === k ? "on" : ""}">${v}</button>`).join("")}</div>
+    <p class="foot" style="margin-top:2px">Scrivi quanti pezzi hai: a destra vedi quanti ordinarne.</p>`;
+  const forn = fornGiorno();
+  if (!forn.length) return h + `<div class="list" style="margin-top:16px"><div class="empty">Nessun fornitore per ${GIORNI[S.giorno].toLowerCase()}. Aggiungilo in Prodotti.</div></div>`;
+  for (const f of forn) {
+    const ps = prodGiorno(f);
+    h += `<h2><span>${esc(f.nome)}</span><span class="pill g" id="pf-${f.id}">${pillForn(f)}</span></h2><div class="list">`;
+    if (!ps.length) h += `<button class="row" data-act="tab-prodotti"><span class="t muted" style="color:var(--sub)">Nessun prodotto per ${GIORNI[S.giorno].toLowerCase()}</span><span class="chev">›</span></button>`;
+    for (const p of ps) {
+      const v = S.conta[p.id] ?? "";
+      h += `<label class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
+        <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${esc(v)}" autocomplete="off">
+        <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></label>`;
+    }
+    h += `</div>`;
+  }
+  return h + `<div style="text-align:center;margin-top:22px"><button class="link" data-act="svuota" style="color:var(--red);font-size:15px">Svuota le caselle</button></div>`;
+}
+function cellaRis(p) {
+  const n = daOrdinare(p);
+  if (n === null) return `<b>–</b><small>ordina</small>`;
+  return n > 0 ? `<b>${num(n)}</b><small>ordina</small>` : `<b>0</b><small>a posto</small>`;
+}
+function classeRis(p) { const n = daOrdinare(p); return n === null ? "nd" : n > 0 ? "" : "zero"; }
+function pillForn(f) {
+  const ps = prodGiorno(f), fatti = ps.filter(p => daOrdinare(p) !== null).length;
+  return ps.length ? `${fatti}/${ps.length} contati` : "";
+}
+
+function vProdotti() {
+  let h = `<p class="where">Fornitori e scorte</p><h1>Prodotti</h1>
+    <p class="foot" style="margin-top:0">Per ogni prodotto imposti la scorta da raggiungere: l'app ordina la differenza con quello che hai. Scorta 0 = in quel giorno non si ordina.</p>`;
+  if (!S.forn.length) h += `<div class="list" style="margin-top:16px"><div class="empty">Ancora nessun fornitore.</div></div>`;
+  for (const f of S.forn) {
+    const ps = prodDi(f);
+    h += `<h2><span>${esc(f.nome)} <span class="pill ${f.mercoledi ? "b" : "g"}">${f.mercoledi ? "Dom + Mer" : "Solo dom"}</span></span><button class="link" data-forn="${f.id}">Modifica</button></h2><div class="list">`;
+    for (const p of ps) {
+      const s = `Dom ${num(p.scorta_domenica)}` + (f.mercoledi ? ` · Mer ${num(p.scorta_mercoledi)}` : "");
+      h += `<button class="row" data-prod="${p.id}"><span class="t">${esc(p.nome)}<span class="s">${s}</span></span><span class="chev">›</span></button>`;
+    }
+    h += `<button class="row add" data-nuovo-prod="${f.id}"><span class="t" style="color:var(--blue)">＋ Aggiungi prodotto</span></button></div>`;
+  }
+  return h + `<button class="btn grey" style="margin-top:26px" data-act="nuovo-forn">＋ Nuovo fornitore</button>`;
+}
+
+// ---------- riepilogo ----------
+function riepilogo() {
+  let h = `<div class="sh-head"><span style="min-width:70px"></span><b>Ordine di ${GIORNI[S.giorno].toLowerCase()}</b><button type="button" class="link" data-act="chiudi">Fine</button></div>`;
+  const mancanti = [];
+  let qualcosa = false;
+  for (const f of fornGiorno()) {
+    const ps = prodGiorno(f); if (!ps.length) continue;
+    const righe = ps.map(p => ({ p, n: daOrdinare(p) }));
+    righe.filter(r => r.n === null).forEach(r => mancanti.push(`${r.p.nome} (${f.nome})`));
+    const ord = righe.filter(r => r.n > 0);
+    h += `<h2><span>${esc(f.nome)}</span>${ord.length ? `<span class="pill b">${ord.length} ${ord.length === 1 ? "prodotto" : "prodotti"}</span>` : ""}</h2><div class="list">`;
+    if (ord.length) { qualcosa = true; h += ord.map(r => `<div class="row tot"><span class="t">${esc(r.p.nome)}</span><span class="q">${num(r.n)}<small>pz</small></span></div>`).join(""); }
+    else h += `<div class="row"><span class="t ok">${righe.some(r => r.n === null) ? "Niente da ordinare tra i prodotti contati" : "Niente da ordinare"}</span></div>`;
+    h += `</div>`;
+  }
+  if (mancanti.length) h += `<div class="warn" style="margin-top:20px"><b>Non contati (${mancanti.length}):</b> ${esc(mancanti.join(", "))}.</div>`;
+  if (!qualcosa && !mancanti.length) h += `<p class="foot">Hai tutto: questa volta non serve ordinare niente.</p>`;
+  h += `<button type="button" class="btn danger" style="margin-top:24px" data-act="svuota">Nuovo conteggio</button>`;
+  apriFoglio(h);
+}
+
+// ---------- fogli di modifica ----------
+function apriFoglio(html) {
+  $("#sheet").innerHTML = html;
+  const ov = $("#ov"); ov.hidden = false; requestAnimationFrame(() => ov.classList.add("show"));
+}
+function apri(html, onSubmit) {
+  apriFoglio(`<form id="fsheet" autocomplete="off">${html}<div class="err" id="serr"></div></form>`);
+  $("#fsheet").onsubmit = async ev => {
+    ev.preventDefault();
+    const b = $("#fsheet [data-ok]"); if (b) b.disabled = true; $("#serr").textContent = "";
+    try { const msg = await onSubmit(new FormData(ev.target)); chiudi(); if (msg) toast(msg); await aggiorna(); }
+    catch (e) { $("#serr").textContent = traduci(e); if (b) b.disabled = false; }
+  };
+}
+function chiudi() { const ov = $("#ov"); ov.classList.remove("show"); setTimeout(() => { ov.hidden = true; $("#sheet").innerHTML = ""; }, 250); }
+const head = (t, ok) => `<div class="sh-head"><button type="button" class="link" data-act="chiudi">Annulla</button><b>${esc(t)}</b><button class="link" data-ok>${esc(ok)}</button></div>`;
+// solo i campi cambiati (regola "niente sovrascritture")
+function cambiati(prima, dopo) { const o = {}; for (const k in dopo) if (String(prima[k]) !== String(dopo[k])) o[k] = dopo[k]; return o; }
+function eliminaBtn(testo) { return `<button type="button" class="btn danger" style="margin-top:24px" data-act="elimina">${esc(testo)}</button>`; }
+
+function foglioProdotto(p, fornId) {
+  const nuovo = !p; p = p || { nome: "", fornitore_id: fornId, scorta_domenica: "", scorta_mercoledi: "" };
+  const f0 = S.forn.find(f => f.id === p.fornitore_id);
+  apri(head(nuovo ? "Nuovo prodotto" : "Prodotto", nuovo ? "Aggiungi" : "Salva") + `
+    <div class="list"><label class="fld"><input type="text" name="nome" placeholder="Nome prodotto" value="${esc(p.nome)}" required ${nuovo ? "autofocus" : ""}></label>
+    <label class="fld"><span>Fornitore</span><select name="fornitore_id" id="selForn">${S.forn.map(f => `<option value="${f.id}" ${f.id === p.fornitore_id ? "selected" : ""}>${esc(f.nome)}</option>`).join("")}</select></label></div>
+    <div class="list" style="margin-top:12px"><label class="fld"><span>Posizione</span><select name="dopo" id="selDopo">${optDopo(p)}</select></label></div>
+    <p class="foot">Stesso ordine del gestionale: scegli dopo quale prodotto va.</p>
+    <h2>Scorta da raggiungere (pezzi)</h2>
+    <div class="list"><label class="fld"><span>Domenica</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_domenica" placeholder="0" value="${esc(p.scorta_domenica)}"></label>
+    <label class="fld" id="fldMer" ${f0 && f0.mercoledi ? "" : "hidden"}><span>Mercoledì</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_mercoledi" placeholder="0" value="${esc(p.scorta_mercoledi)}"></label></div>
+    <p class="foot">Esempio: scorta 20, ne hai 8 → ordini 12.</p>
+    ${nuovo ? "" : eliminaBtn("Elimina prodotto")}`,
+    async fd => {
+      const f = S.forn.find(x => x.id === fd.get("fornitore_id"));
+      const dati = { nome: fd.get("nome").trim(), fornitore_id: f.id, scorta_domenica: leggi(fd.get("scorta_domenica")) ?? 0 };
+      if (f.mercoledi) dati.scorta_mercoledi = leggi(fd.get("scorta_mercoledi")) ?? 0;
+      if (!dati.nome) throw new Error("Scrivi il nome del prodotto.");
+      const dopo = fd.get("dopo");
+      if (nuovo) {
+        dati.posizione = Math.max(0, ...prodDi(f).map(x => x.posizione || 0)) + 1;
+        const { data, error } = await sb.from("ordini_prodotti").insert(dati).select("id").single(); if (error) throw error;
+        await sposta(f.id, data.id, dopo);
+        return "Prodotto aggiunto";
+      }
+      const patch = cambiati(p, dati);
+      if (Object.keys(patch).length) { const { error } = await sb.from("ordini_prodotti").update(patch).eq("id", p.id); if (error) throw error; }
+      await sposta(f.id, p.id, dopo);
+      return "Salvato";
+    });
+  $("#selForn").onchange = e => {
+    const f = S.forn.find(x => x.id === e.target.value); $("#fldMer").hidden = !(f && f.mercoledi);
+    $("#selDopo").innerHTML = optDopo({ ...p, fornitore_id: e.target.value }, e.target.value !== p.fornitore_id);
+  };
+  if (!nuovo) S.elimina = { tab: "ordini_prodotti", id: p.id, msg: `Eliminare ${p.nome}?` };
+}
+
+function foglioFornitore(f) {
+  const nuovo = !f; f = f || { nome: "", mercoledi: false };
+  const n = nuovo ? 0 : prodDi(f).length;
+  apri(head(nuovo ? "Nuovo fornitore" : "Fornitore", nuovo ? "Aggiungi" : "Salva") + `
+    <div class="list"><label class="fld"><input type="text" name="nome" placeholder="Nome fornitore" value="${esc(f.nome)}" required ${nuovo ? "autofocus" : ""}></label></div>
+    <h2>Giorni d'ordine</h2>
+    <div class="list"><div class="fld"><span>Domenica</span><span style="color:var(--sub);flex:none">sempre</span></div>
+    <label class="fld"><span>Anche il mercoledì</span><span class="sw"><input type="checkbox" name="mercoledi" ${f.mercoledi ? "checked" : ""}><span></span></span></label></div>
+    ${nuovo ? "" : eliminaBtn(n ? `Elimina fornitore e ${n} prodott${n === 1 ? "o" : "i"}` : "Elimina fornitore")}`,
+    async fd => {
+      const dati = { nome: fd.get("nome").trim(), mercoledi: fd.get("mercoledi") === "on" };
+      if (!dati.nome) throw new Error("Scrivi il nome del fornitore.");
+      if (nuovo) {
+        dati.sede = io.sede || null;
+        dati.posizione = Math.max(0, ...S.forn.map(x => x.posizione || 0)) + 1;
+        const { error } = await sb.from("ordini_fornitori").insert(dati); if (error) throw error;
+        return "Fornitore aggiunto";
+      }
+      const patch = cambiati(f, dati); if (!Object.keys(patch).length) return;
+      const { error } = await sb.from("ordini_fornitori").update(patch).eq("id", f.id); if (error) throw error;
+      return "Salvato";
+    });
+  if (!nuovo) S.elimina = { tab: "ordini_fornitori", id: f.id, msg: n ? `Eliminare ${f.nome} e i suoi ${n} prodotti?` : `Eliminare ${f.nome}?` };
+}
+
+// "dopo": "fine", "cima" o l'id del prodotto dopo cui metterlo
+function optDopo(p, cambiato = false) {
+  const altri = S.prod.filter(x => x.fornitore_id === p.fornitore_id && x.id !== p.id);
+  const lista = S.prod.filter(x => x.fornitore_id === p.fornitore_id);
+  const i = lista.findIndex(x => x.id === p.id);
+  const prima = !p.id || cambiato ? "fine" : i <= 0 ? "cima" : lista[i - 1].id;
+  return `<option value="cima" ${prima === "cima" ? "selected" : ""}>In cima</option>` +
+    altri.map(x => `<option value="${x.id}" ${x.id === prima || (prima === "fine" && x === altri[altri.length - 1]) ? "selected" : ""}>Dopo ${esc(x.nome)}</option>`).join("");
+}
+// rinumera le posizioni del fornitore; aggiorna solo quelle cambiate
+async function sposta(fornId, id, dopo) {
+  const lista = S.prod.filter(x => x.fornitore_id === fornId && x.id !== id).map(x => ({ id: x.id, pos: x.posizione }));
+  const i = dopo === "cima" ? 0 : lista.findIndex(x => x.id === dopo) + 1 || lista.length;
+  lista.splice(i, 0, { id, pos: null });
+  const upd = lista.map((x, k) => ({ ...x, nuova: k + 1 })).filter(x => x.pos !== x.nuova);
+  const r = await Promise.all(upd.map(x => sb.from("ordini_prodotti").update({ posizione: x.nuova }).eq("id", x.id)));
+  const e = r.find(x => x.error); if (e) throw e.error;
+}
+
+async function elimina(btn) {
+  const e = S.elimina; if (!e) return;
+  if (!btn.dataset.sicuro) { btn.dataset.sicuro = "1"; btn.textContent = e.msg + " Tocca di nuovo"; return; }
+  btn.disabled = true;
+  const { error } = await sb.from(e.tab).delete().eq("id", e.id);
+  if (error) { $("#serr").textContent = traduci(error); btn.disabled = false; return; }
+  chiudi(); toast("Eliminato"); await aggiorna();
+}
+
+// ---------- eventi ----------
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("button,[data-act]"); if (!t) return;
+  const d = t.dataset;
+  if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
+  if (d.giorno) { S.giorno = d.giorno; caricaConta(); render(); return; }
+  if (d.prod) return foglioProdotto(S.prod.find(p => p.id === d.prod));
+  if (d.nuovoProd) return foglioProdotto(null, d.nuovoProd);
+  if (d.forn) return foglioFornitore(S.forn.find(f => f.id === d.forn));
+  switch (d.act) {
+    case "chiudi": return chiudi();
+    case "riepilogo": document.activeElement && document.activeElement.blur(); return riepilogo();
+    case "nuovo-forn": return foglioFornitore(null);
+    case "tab-prodotti": S.tab = "prodotti"; render(); scrollTo(0, 0); return;
+    case "elimina": return elimina(t);
+    case "svuota":
+      if (!$("#ov").hidden) chiudi();
+      S.conta = {}; salvaConta(); render(); scrollTo(0, 0); toast("Caselle svuotate"); return;
+    case "esci": await sb.auth.signOut(); location.reload(); return;
+  }
+});
+document.addEventListener("input", ev => {
+  const id = ev.target.dataset.conta; if (!id) return;
+  S.conta[id] = ev.target.value; salvaConta();
+  const p = S.prod.find(x => x.id === id); if (!p) return;
+  const r = $("#r-" + id); r.innerHTML = cellaRis(p); r.className = "res " + classeRis(p);
+  const pf = $("#pf-" + p.fornitore_id); const f = S.forn.find(x => x.id === p.fornitore_id); if (pf && f) pf.textContent = pillForn(f);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Enter" || !ev.target.dataset.conta) return;
+  ev.preventDefault();
+  const tutti = [...document.querySelectorAll("[data-conta]")], i = tutti.indexOf(ev.target);
+  if (tutti[i + 1]) tutti[i + 1].focus(); else { ev.target.blur(); riepilogo(); }
+});
+$("#ov").addEventListener("click", ev => { if (ev.target.id === "ov") chiudi(); });
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+avvia();
+</script>
+<script src="/hub-back.js" defer></script>
+</body>
+</html>

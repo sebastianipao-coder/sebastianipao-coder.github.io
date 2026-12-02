@@ -1,9 +1,9 @@
 // Service worker di "Le mie app": tiene in cache solo la pagina iniziale,
 // così si apre anche senza rete. Le richieste delle singole app passano senza toccarle.
-const CACHE = "hub-v5";
+const CACHE = "hub-v6";
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const MIEI = ["/", "/index.html", "/manifest.json", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/hub-back.js",
-  "/garage/icon-192.png", "/prenotazioni/icon-192.png", "/giornate/icon-192.png", "/creme/icon-192.png", LIB];
+  "/garage/icon-192.png", "/prenotazioni/icon-192.png", "/giornate/icon-192.png", "/creme/icon-192.png", "/ordini/icon-192.png", LIB];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(MIEI)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("hub-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

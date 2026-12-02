@@ -20,7 +20,7 @@ Account e permessi: Supabase, progetto "garage" (ref `jbfuaxwusglfgikjtdqa`).
 
 ## 3. Permessi (database)
 - Aggiungere il nome dell'app all'elenco ammesso in `public.hub_imposta`
-  (oggi: `'garage','prenotazioni','giornate','budget'`) e, se serve, in `hub_io` per gli admin.
+  (oggi: `'garage','prenotazioni','giornate','budget','creme','ordini'`) e, se serve, in `hub_io` per gli admin.
 - In questo repo, `index.html`: aggiungere l'app all'elenco `APPS` (id, nome, desc, url, icona).
   L'interruttore in Permessi compare da solo.
 - Regole RLS di ogni tabella della nuova app:
