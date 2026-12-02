@@ -127,6 +127,12 @@ input,select{font:inherit;font-size:17px;color:var(--txt)}
 .tile b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .tile span{font-size:12.5px;color:var(--sub);line-height:1.2}
 .blue{color:var(--blue)}.orange{color:var(--orange)!important}.green{color:var(--green)!important}
+.avviso{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;font:inherit;background:rgba(255,149,0,.14);color:var(--txt);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:15px;line-height:1.35}
+.avviso>b{color:var(--orange);font-size:18px;line-height:1.1}.avviso>span:not(.chev){flex:1}
+.avviso.tap{cursor:pointer}.avviso.tap:active{opacity:.6}
+.cnt.salta{background:rgba(255,149,0,.10)}
+.cnt.salta input{box-shadow:0 0 0 2px var(--orange)}
+.chip i.warn-i{color:var(--orange)}.chip.on i.warn-i{color:#fff}
 [hidden]{display:none!important}
 .spin{margin:30vh auto 0;width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--sub);border-radius:50%;animation:r .8s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
@@ -153,7 +159,7 @@ const num = n => Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 })
 const leggi = v => { const s = String(v ?? "").trim().replace(",", "."); if (s === "") return null; const n = Number(s); return isFinite(n) && n >= 0 ? n : null; };
 
 let sb = null, session = null, io = null;
-const S = { tab: "ordine", giorno: giornoProposto(), forn: [], prod: [], conta: {}, fsel: {} };
+const S = { tab: "ordine", giorno: giornoProposto(), forn: [], prod: [], conta: {}, fsel: {}, visti: {} };
 try { Object.assign(S.fsel, JSON.parse(sessionStorage.getItem("ordini-fsel")) || {}); } catch (e) {}
 try { sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) {}
 
@@ -255,7 +261,8 @@ function statoForn(f) {
 const segGiorni = () => `<div class="seg">${Object.entries(GIORNI).map(([k, v]) => `<button data-giorno="${k}" class="${S.giorno === k ? "on" : ""}">${v}</button>`).join("")}</div>`;
 function chipForn(f, on) {
   const st = statoForn(f);
-  const badge = !st.tot ? "" : st.contati === st.tot ? `<i class="ck">✓</i>` : `<i>${st.contati}/${st.tot}</i>`;
+  const saltati = S.visti[S.giorno + f.id] && st.contati < st.tot;
+  const badge = !st.tot ? "" : st.contati === st.tot ? `<i class="ck">✓</i>` : `<i class="${saltati ? "warn-i" : ""}">${saltati ? "! " : ""}${st.contati}/${st.tot}</i>`;
   return `<button class="chip ${on ? "on" : ""}" data-fsel="${f.id}" id="ch-${f.id}">${esc(f.nome)}${badge}</button>`;
 }
 
@@ -273,7 +280,8 @@ function vOrdine() {
   for (const p of ps) {
     const v = S.conta[p.id] ?? "";
     const ok = isOk(p.id);
-    h += `<div class="row cnt"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
+    const salta = S.visti[S.giorno + f.id] && daOrdinare(p) === null;
+    h += `<div class="row cnt ${salta ? "salta" : ""}" id="row-${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span>
       <button type="button" class="okb ${ok ? "on" : ""}" data-okp="${p.id}" id="ok-${p.id}" aria-label="Segna ${esc(p.nome)} come a posto">OK</button>
       <input type="text" inputmode="decimal" enterkeyhint="next" placeholder="Ne ho" data-conta="${p.id}" value="${ok ? "OK" : esc(v)}" class="${ok ? "isok" : ""}" autocomplete="off">
       <span class="res ${classeRis(p)}" id="r-${p.id}">${cellaRis(p)}</span></div>`;
@@ -301,6 +309,7 @@ function aggiornaGo() {
 }
 // dopo ogni numero: aggiorna solo le parti che cambiano, senza ridisegnare (la tastiera resta aperta)
 function aggiornaRiga(p) {
+  const rw = $("#row-" + p.id); if (rw && daOrdinare(p) !== null) rw.classList.remove("salta");
   const r = $("#r-" + p.id); if (r) { r.innerHTML = cellaRis(p); r.className = "res " + classeRis(p); }
   const f = S.forn.find(x => x.id === p.fornitore_id); if (!f) return;
   const ch = $("#ch-" + f.id); if (ch) ch.outerHTML = chipForn(f, true);
@@ -335,6 +344,7 @@ function vRiepilogo() {
     <div class="tile"><b class="blue">${tot.ord}</b><span>Prodotti da ordinare</span></div>
     <div class="tile"><b>${num(tot.pezzi)}</b><span>Pezzi in totale</span></div>
     <div class="tile"><b class="${tot.manca ? "orange" : "green"}">${tot.manca || "✓"}</b><span>${tot.manca ? "Da contare" : "Tutto contato"}</span></div></div>`;
+  if (tot.manca) h += `<button class="avviso tap" data-act="completa"><b>⚠︎</b><span>Hai saltato <strong>${tot.manca} ${tot.manca === 1 ? "prodotto" : "prodotti"}</strong>: il riepilogo non è completo. Tocca per contarli.</span><span class="chev">›</span></button>`;
   for (const f of forn) {
     const st = statoForn(f), manca = st.tot - st.contati;
     const ord = prodGiorno(f).map(p => ({ p, n: daOrdinare(p) })).filter(r => r.n > 0);
@@ -469,6 +479,26 @@ function segnaOk(id) {
   // con la tastiera aperta passa alla casella successiva
   if (!era && i && document.activeElement === i) { const tutti = [...document.querySelectorAll("[data-conta]")], k = tutti.indexOf(i); if (tutti[k + 1]) tutti[k + 1].focus(); }
 }
+// prima di lasciare un fornitore: se ci sono prodotti senza numero né OK, avvisa
+const mancanti = f => prodGiorno(f).filter(p => daOrdinare(p) === null);
+function vaiAvanti() {
+  const f = fornScelto(), nx = prossimoForn(), dove = nx ? nx.nome : "il riepilogo";
+  const vai = () => { if (f) S.visti[S.giorno + f.id] = true; if (nx) { scegliForn(nx.id); const x = $("[data-conta]"); if (x && S.tastiera) x.focus(); } else { document.activeElement && document.activeElement.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); } };
+  const m = f ? mancanti(f) : [];
+  if (!m.length) return vai();
+  document.activeElement && document.activeElement.blur();
+  S.vaiComunque = vai;
+  apriFoglio(`<div class="sh-head"><span style="min-width:70px"></span><b>Hai saltato qualcosa</b><span style="min-width:70px"></span></div>
+    <div class="avviso"><b>⚠︎</b><span>In <strong>${esc(f.nome)}</strong> ${m.length === 1 ? "manca 1 prodotto" : `mancano ${m.length} prodotti`}: scrivi quanti ne hai o tocca OK.</span></div>
+    <div class="list">${m.map(p => `<button type="button" class="row" data-salta="${p.id}"><span class="t">${esc(p.nome)}<span class="s">Scorta ${num(scorta(p))}</span></span><span class="chev">›</span></button>`).join("")}</div>
+    <button type="button" class="btn" style="margin-top:20px" data-act="conta-saltati">Contali ora</button>
+    <button type="button" class="btn grey" data-act="vai-comunque">Vai a ${esc(dove)} lo stesso</button>`);
+}
+function tornaA(id) {
+  const f = fornScelto(); if (f) S.visti[S.giorno + f.id] = true;
+  chiudi(); render();
+  const i = $(`[data-conta="${id}"]`); if (i) { i.closest(".row").scrollIntoView({ block: "center" }); i.focus(); }
+}
 function scegliForn(id) {
   S.fsel[S.giorno] = id; try { sessionStorage.setItem("ordini-fsel", JSON.stringify(S.fsel)); } catch (e) {}
   render(); scrollTo(0, 0);
@@ -485,13 +515,16 @@ document.addEventListener("click", async ev => {
   if (d.fsel) { scegliForn(d.fsel); return; }
   if (d.okp) { segnaOk(d.okp); return; }
   if (d.vai) { S.tab = "ordine"; scegliForn(d.vai); return; }
+  if (d.salta) return tornaA(d.salta);
   if (d.prod) return foglioProdotto(S.prod.find(p => p.id === d.prod));
   if (d.nuovoProd) return foglioProdotto(null, d.nuovoProd);
   if (d.forn) return foglioFornitore(S.forn.find(f => f.id === d.forn));
   switch (d.act) {
     case "chiudi": return chiudi();
-    case "avanti": { const nx = prossimoForn(); if (nx) scegliForn(nx.id); return; }
-    case "tab-riepilogo": document.activeElement && document.activeElement.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); return;
+    case "avanti": case "tab-riepilogo": S.tastiera = false; return vaiAvanti();
+    case "conta-saltati": { const f = fornScelto(), m = f ? mancanti(f) : []; return m.length ? tornaA(m[0].id) : chiudi(); }
+    case "vai-comunque": chiudi(); if (S.vaiComunque) S.vaiComunque(); return;
+    case "completa": { const f = fornGiorno().find(x => mancanti(x).length); if (f) { S.tab = "ordine"; scegliForn(f.id); } return; }
     case "nuovo-forn": return foglioFornitore(null);
     case "tab-prodotti": S.tab = "prodotti"; render(); scrollTo(0, 0); return;
     case "elimina": return elimina(t);
@@ -514,7 +547,7 @@ document.addEventListener("keydown", ev => {
   ev.preventDefault();
   const tutti = [...document.querySelectorAll("[data-conta]")], i = tutti.indexOf(ev.target);
   if (tutti[i + 1]) tutti[i + 1].focus();
-  else { const nx = prossimoForn(); if (nx) { scegliForn(nx.id); const x = $("[data-conta]"); if (x) x.focus(); } else { ev.target.blur(); S.tab = "riepilogo"; render(); scrollTo(0, 0); } }
+  else { S.tastiera = true; vaiAvanti(); }
 });
 $("#ov").addEventListener("click", ev => { if (ev.target.id === "ov") chiudi(); });
 
