@@ -133,7 +133,7 @@ input,select{font:inherit;font-size:17px;color:var(--txt)}
 .avviso{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;font:inherit;background:rgba(255,149,0,.14);color:var(--txt);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:15px;line-height:1.35}
 .avviso>b{color:var(--orange);font-size:18px;line-height:1.1}.avviso>span:not(.chev){flex:1}
 .avviso.tap{cursor:pointer}.avviso.tap:active{opacity:.6}
-.cnt.salta{background:rgba(255,149,0,.10)}
+.cnt.salta,.row.salta{background:rgba(255,149,0,.10)}
 .cnt.salta input{box-shadow:0 0 0 2px var(--orange)}
 .chip i.warn-i{color:var(--orange)}.chip.on i.warn-i{color:#fff}
 [hidden]{display:none!important}
@@ -188,6 +188,17 @@ const scorta = p => S.giorno === "mer" ? Number(p.scorta_mercoledi) : Number(p.s
 const un = p => (p && p.unita) || "pz";
 const UNITA = ["pz", "coppie", "conf.", "cartoni", "casse", "bottiglie", "latte", "kg", "rotoli", "sacchi", "buste", "vaschette"];
 const notaHtml = p => p.nota ? `<span class="nota">${esc(p.nota)}</span>` : "";
+// da sistemare: nessuna scorta impostata (in nessun giorno in cui il fornitore ordina) e non segnato "va bene a 0"
+function daSistemare(p) {
+  if (p.controllato) return false;
+  const f = S.forn.find(x => x.id === p.fornitore_id);
+  return Number(p.scorta_domenica) === 0 && (!f || !f.mercoledi || Number(p.scorta_mercoledi) === 0);
+}
+const listaDaSistemare = () => S.forn.flatMap(f => S.prod.filter(p => p.fornitore_id === f.id && daSistemare(p)));
+function bannerSistema() {
+  const n = listaDaSistemare().length; if (!n) return "";
+  return `<button class="avviso tap" data-act="sistema"><b>⚠︎</b><span><strong>${n} ${n === 1 ? "prodotto" : "prodotti"} da sistemare:</strong> ${n === 1 ? "non ha ancora una scorta. Tocca per vederlo." : "non hanno ancora una scorta. Tocca per vederli."}</span><span class="chev">›</span></button>`;
+}
 const prodDi = f => S.prod.filter(p => p.fornitore_id === f.id);
 const prodGiorno = f => prodDi(f).filter(p => scorta(p) > 0);
 const isOk = id => String(S.conta[id] ?? "").trim().toLowerCase() === "ok";
@@ -274,7 +285,7 @@ function chipForn(f, on) {
 
 function vOrdine() {
   const pv = io.sede ? ` · ${esc(io.sede)}` : "";
-  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Ordini</h1>`;
+  let h = `<p class="where">Ordine di ${GIORNI[S.giorno].toLowerCase()}${pv}</p><h1>Ordini</h1>` + bannerSistema();
   const forn = fornGiorno();
   if (!forn.length) return h + segGiorni() + `<div class="list" style="margin-top:16px"><div class="empty">Nessun fornitore per ${GIORNI[S.giorno].toLowerCase()}. Aggiungilo in Prodotti.</div></div>`;
   const f = fornScelto(), ps = prodGiorno(f);
@@ -326,15 +337,22 @@ function aggiornaRiga(p) {
 function vProdotti() {
   let h = `<p class="where">Fornitori e scorte</p><h1>Prodotti</h1>
     <p class="foot" style="margin-top:0">Per ogni prodotto imposti la scorta da raggiungere: l'app ordina la differenza con quello che hai. Scorta 0 = in quel giorno non si ordina.</p>`;
+  const nS = listaDaSistemare().length;
+  if (!nS) S.soloSistema = false;
+  if (nS) h += `<div class="seg" style="margin-top:12px"><button data-act="filtro-tutti" class="${S.soloSistema ? "" : "on"}">Tutti</button><button data-act="filtro-sistema" class="${S.soloSistema ? "on" : ""}">Da sistemare (${nS})</button></div>`;
+  if (S.soloSistema) h += `<p class="foot">Imposta la scorta, oppure apri il prodotto e scegli "Va bene a 0" se non si ordina mai.</p>`;
   if (!S.forn.length) h += `<div class="list" style="margin-top:16px"><div class="empty">Ancora nessun fornitore.</div></div>`;
   for (const f of S.forn) {
-    const ps = prodDi(f);
+    const ps = prodDi(f).filter(p => !S.soloSistema || daSistemare(p));
+    if (S.soloSistema && !ps.length) continue;
     h += `<h2><span>${esc(f.nome)} <span class="pill ${f.mercoledi ? "b" : "g"}">${f.mercoledi ? "Dom + Mer" : "Solo dom"}</span></span><button class="link" data-forn="${f.id}">Modifica</button></h2><div class="list">`;
     for (const p of ps) {
       const s = `Dom ${num(p.scorta_domenica)}` + (f.mercoledi ? ` · Mer ${num(p.scorta_mercoledi)}` : "") + ` · ${esc(un(p))}`;
-      h += `<button class="row" data-prod="${p.id}"><span class="t">${esc(p.nome)}<span class="s">${s}</span>${notaHtml(p)}</span><span class="chev">›</span></button>`;
+      const ds = daSistemare(p);
+      h += `<button class="row ${ds ? "salta" : ""}" data-prod="${p.id}"><span class="t">${esc(p.nome)}<span class="s">${ds ? `<span class="orange">Scorta da impostare</span> · ${esc(un(p))}` : s}</span>${notaHtml(p)}</span><span class="chev">›</span></button>`;
     }
-    h += `<button class="row add" data-nuovo-prod="${f.id}"><span class="t" style="color:var(--blue)">＋ Aggiungi prodotto</span></button></div>`;
+    if (!S.soloSistema) h += `<button class="row add" data-nuovo-prod="${f.id}"><span class="t" style="color:var(--blue)">＋ Aggiungi prodotto</span></button>`;
+    h += `</div>`;
   }
   return h + `<button class="btn grey" style="margin-top:26px" data-act="nuovo-forn">＋ Nuovo fornitore</button>`;
 }
@@ -401,10 +419,12 @@ function foglioProdotto(p, fornId) {
     <div class="list"><label class="fld"><span>Domenica</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_domenica" placeholder="0" value="${esc(p.scorta_domenica)}"></label>
     <label class="fld" id="fldMer" ${f0 && f0.mercoledi ? "" : "hidden"}><span>Mercoledì</span><input type="number" inputmode="decimal" min="0" step="any" name="scorta_mercoledi" placeholder="0" value="${esc(p.scorta_mercoledi)}"></label></div>
     <p class="foot">Esempio: scorta 20, ne hai 8 → ordini 12. Conta e scrivi le scorte nella stessa unità.</p>
+    <div class="list" style="margin-top:12px"><label class="fld"><span>Va bene a 0 (non si ordina)</span><span class="sw"><input type="checkbox" name="controllato" ${p.controllato ? "checked" : ""}><span></span></span></label></div>
+    <p class="foot">Attivalo solo se il prodotto resta a 0 apposta: così non compare tra quelli da sistemare.</p>
     ${nuovo ? "" : eliminaBtn("Elimina prodotto")}`,
     async fd => {
       const f = S.forn.find(x => x.id === fd.get("fornitore_id"));
-      const dati = { nome: fd.get("nome").trim(), fornitore_id: f.id, unita: (fd.get("unita") || "").trim() || "pz", nota: (fd.get("nota") || "").trim() || null, scorta_domenica: leggi(fd.get("scorta_domenica")) ?? 0 };
+      const dati = { nome: fd.get("nome").trim(), fornitore_id: f.id, unita: (fd.get("unita") || "").trim() || "pz", nota: (fd.get("nota") || "").trim() || null, controllato: fd.get("controllato") === "on", scorta_domenica: leggi(fd.get("scorta_domenica")) ?? 0 };
       if (f.mercoledi) dati.scorta_mercoledi = leggi(fd.get("scorta_mercoledi")) ?? 0;
       if (!dati.nome) throw new Error("Scrivi il nome del prodotto.");
       const dopo = fd.get("dopo");
@@ -523,7 +543,7 @@ document.addEventListener("click", async ev => {
   if (riga && !ev.target.closest("button,input")) { const i = riga.querySelector("input"); if (i) i.focus(); return; }
   const t = ev.target.closest("button,[data-act]"); if (!t) return;
   const d = t.dataset;
-  if (d.tab) { S.tab = d.tab; render(); scrollTo(0, 0); return; }
+  if (d.tab) { S.tab = d.tab; if (d.tab !== "prodotti") S.soloSistema = false; render(); scrollTo(0, 0); return; }
   if (d.giorno) { S.giorno = d.giorno; caricaConta(); render(); return; }
   if (d.fsel) { S.tastiera = false; return vaiAvanti(d.fsel); }
   if (d.okp) { segnaOk(d.okp); return; }
@@ -535,6 +555,9 @@ document.addEventListener("click", async ev => {
   if (d.forn) return foglioFornitore(S.forn.find(f => f.id === d.forn));
   switch (d.act) {
     case "chiudi": return chiudi();
+    case "sistema": S.tab = "prodotti"; S.soloSistema = true; render(); scrollTo(0, 0); return;
+    case "filtro-tutti": S.soloSistema = false; render(); return;
+    case "filtro-sistema": S.soloSistema = true; render(); scrollTo(0, 0); return;
     case "avanti": case "tab-riepilogo": S.tastiera = false; return vaiAvanti();
     case "conta-saltati": { const f = fornScelto(), m = f ? mancanti(f) : []; return m.length ? tornaA(m[0].id) : chiudi(); }
     case "vai-comunque": chiudi(); if (S.vaiComunque) S.vaiComunque(); return;

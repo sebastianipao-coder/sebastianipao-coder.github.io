@@ -119,3 +119,6 @@ alter table public.ordini_prodotti add column if not exists unita text not null 
 
 -- Nota libera per prodotto (es. "il cartone è da 5 sacchi"), mostrata in Ordine, Riepilogo e Prodotti
 alter table public.ordini_prodotti add column if not exists nota text check (nota is null or length(nota) <= 200);
+
+-- "Va bene a 0": il prodotto resta a 0 apposta e non compare tra quelli da sistemare
+alter table public.ordini_prodotti add column if not exists controllato boolean not null default false;
